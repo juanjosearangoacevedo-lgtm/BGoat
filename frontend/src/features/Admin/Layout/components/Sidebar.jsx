@@ -47,7 +47,7 @@ export function Sidebar({ sidebar }) {
             si no el boton de expandir queda fuera del ancho y no hay forma de
             volver a abrir el menu. */}
         <div
-          className={`flex flex-shrink-0 border-b border-linea bg-marca-suave p-4 ${
+          className={`flex flex-shrink-0 border-b border-linea bg-dorado-suave p-4 ${
             colapsado ? "flex-col items-center gap-2" : "items-center gap-2"
           }`}
         >
@@ -99,7 +99,7 @@ export function Sidebar({ sidebar }) {
                     colapsado ? "justify-center" : ""
                   } ${
                     active
-                      ? "bg-marca-suave text-marca-texto"
+                      ? "bg-dorado-suave text-dorado-letra"
                       : "text-texto-suave hover:bg-fondo hover:text-tinta"
                   }`}
                   type="button"
@@ -137,7 +137,7 @@ export function Sidebar({ sidebar }) {
                               onClick={() => handleChildClick(child.page)}
                               className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 transition-all duration-200 ${
                                 currentPage === child.page
-                                  ? "bg-marca-suave text-marca-texto"
+                                  ? "bg-dorado-suave text-dorado-letra"
                                   : "text-texto-suave hover:bg-fondo hover:text-tinta"
                               }`}
                               type="button"

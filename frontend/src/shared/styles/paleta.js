@@ -13,6 +13,7 @@ const nombres = [
   "marca-claro", "marca-suave", "salvia", "salvia-claro",
   "exito", "exito-vivo", "exito-anillo", "exito-anillo-claro", "exito-barra",
   "dorado", "dorado-hover", "dorado-texto", "dorado-oscuro", "dorado-medio", "dorado-claro",
+  "dorado-suave", "dorado-letra",
   "ambar", "ambar-texto", "amarillo", "naranja",
   "peligro", "peligro-vivo", "peligro-fuerte", "peligro-oscuro",
   "tinta", "tinta-2", "tinta-3", "tinta-4", "tinta-5", "texto-suave", "gris",

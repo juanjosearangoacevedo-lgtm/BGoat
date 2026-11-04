@@ -42,6 +42,8 @@
   --dorado-oscuro: #C6890A;
   --dorado-medio: #C8901F;
   --dorado-claro: #E3A81B;
+  --dorado-suave: #FBEFD9;     /* fondo naranja clarito: menu lateral (modulo elegido y cabecera) */
+  --dorado-letra: #9A5A0E;     /* letra naranja legible sobre --dorado-suave */
 
   /* ── Ambar: avisos, "por llegar", falta un dato ─────────────────────────── */
   --ambar: #D49A17;
@@ -73,7 +75,7 @@
   --pizarra-8: #93A0A7;
 
   /* ── Fondos y lineas ────────────────────────────────────────────────────── */
-  --fondo: #F6F8F7;            /* fondo de pagina */
+  --fondo: #FBF8F2;            /* fondo de pagina: marfil suave, las tarjetas van en blanco */
   --blanco: #FFFFFF;
   --neutro-25: #FAFAFA;
   --neutro-50: #F9FAFB;
@@ -138,6 +140,8 @@ html.dark.en-panel {
 
   --dorado-texto: #E3A81B;       /* texto dorado legible sobre oscuro */
   --dorado-oscuro: #E3A81B;
+  --dorado-suave: #3A3119;
+  --dorado-letra: #F0B54A;
   --ambar-texto: #E8B64A;
   --peligro: #E05A5A;
   --peligro-oscuro: #F08A8A;
@@ -200,6 +204,8 @@ html.dark.en-panel {
   --color-dorado-hover: var(--dorado-hover);
   --color-dorado-texto: var(--dorado-texto);
   --color-dorado-oscuro: var(--dorado-oscuro);
+  --color-dorado-suave: var(--dorado-suave);
+  --color-dorado-letra: var(--dorado-letra);
   --color-dorado-medio: var(--dorado-medio);
   --color-dorado-claro: var(--dorado-claro);
   --color-ambar: var(--ambar);
