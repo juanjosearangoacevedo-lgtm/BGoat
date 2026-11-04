@@ -52,20 +52,7 @@ export function ClienteFormModal({
       }
     >
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <div className="sm:col-span-2">
-          <FormField
-            label="Nombre o razón social"
-            required
-            autoFocus
-            placeholder="GEF o Crystal S.A.S."
-            value={form.nombre ?? ""}
-            error={errors.nombre}
-            hint="Como se conoce en la planta: la marca, la empresa o la persona."
-            onChange={(valor) => onChange("nombre", valor)}
-            onBlur={() => onBlur?.("nombre")}
-          />
-        </div>
-
+        {/* El tipo y el número de documento van siempre de primeros. */}
         <FormField
           label="Tipo de documento"
           value={tipo}
@@ -79,6 +66,7 @@ export function ClienteFormModal({
         />
         <FormField
           label="Número de documento"
+          autoFocus
           placeholder={ejemploDocumento(tipo)}
           value={form.numero_documento ?? ""}
           error={errors.numero_documento}
@@ -86,6 +74,19 @@ export function ClienteFormModal({
           onChange={(valor) => onChange("numero_documento", normalizarDocumento(tipo, valor))}
           onBlur={() => onBlur?.("numero_documento")}
         />
+
+        <div className="sm:col-span-2">
+          <FormField
+            label="Nombre o razón social"
+            required
+            placeholder="GEF o Crystal S.A.S."
+            value={form.nombre ?? ""}
+            error={errors.nombre}
+            hint="Como se conoce en la planta: la marca, la empresa o la persona."
+            onChange={(valor) => onChange("nombre", valor)}
+            onBlur={() => onBlur?.("nombre")}
+          />
+        </div>
 
         <FormField
           label="Correo"

@@ -5,7 +5,7 @@ import { Card } from "@/shared/components/card";
 function HeroStat({ label, value }) {
   return (
     <div className="rounded-xl bg-white/15 p-4 backdrop-blur-sm">
-      <p className="mb-1 text-sm text-white/80">{label}</p>
+      <p className="mb-1 text-sm text-white/90">{label}</p>
       <p className="text-2xl font-bold text-white">{value ?? "--"}</p>
     </div>
   );
@@ -23,22 +23,21 @@ function contarModulosEnMeta(modules) {
 }
 
 /**
- * Hero del panel: verde institucional (#2F8068, "--banner-bg" de la
- * propuesta 4), con el badge y los botones en los tonos exactos de esa
- * paleta.
+ * Hero del panel: naranja (el de los botones, un poco mas oscuro para que
+ * la letra blanca se lea), con el badge y los botones en marfil.
  */
 export function PanelHero({ summary = {}, modules = [], onNavigate }) {
   const enMeta = contarModulosEnMeta(modules);
 
   return (
-    <Card className="relative overflow-hidden bg-gradient-to-br from-marca-claro to-marca-medio-2 p-8 text-white">
+    <Card className="relative overflow-hidden bg-gradient-to-br from-banner-desde to-banner-hasta p-8 text-white">
       <div className="absolute right-0 top-0 -mr-32 -mt-32 h-64 w-64 rounded-full bg-white/10" />
       <div className="absolute bottom-0 left-0 -mb-24 -ml-24 h-48 w-48 rounded-full bg-ambar/20" />
 
       <div className="relative z-10">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-marca-suave px-3 py-1.5 text-xs font-semibold text-marca-texto">
+            <span className="mb-3 inline-flex items-center gap-2 rounded-full bg-marfil px-3 py-1.5 text-xs font-semibold text-marfil-letra">
               <Activity className="h-4 w-4" />
               Sistema en Tiempo Real
             </span>
@@ -55,14 +54,14 @@ export function PanelHero({ summary = {}, modules = [], onNavigate }) {
             <div className="flex gap-4">
               <Button
                 onClick={() => onNavigate?.("captura")}
-                className="bg-ambar text-white hover:bg-ambar-texto"
+                className="bg-marfil text-marfil-letra hover:bg-white"
               >
                 <FileText className="mr-2 h-4 w-4" />
                 Generar Reporte
               </Button>
               <Button
                 onClick={() => onNavigate?.("create-order")}
-                className="border border-linea bg-white text-marca-profundo hover:bg-fondo"
+                className="bg-marfil text-marfil-letra hover:bg-white"
               >
                 <Plus className="mr-2 h-4 w-4" />
                 Nueva Orden de Producción

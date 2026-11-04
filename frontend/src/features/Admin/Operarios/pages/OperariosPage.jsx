@@ -77,11 +77,9 @@ export function OperariosPage() {
       }}
       required={["numero_documento", "nombres", "apellidos", "fecha_ingreso"]}
       esquema={({ items, editing }) => crearOperarioEsquema({ lista: items, editing })}
-      // Mismo orden en todo el panel: nombre, documento, contacto, lo propio
+      // Mismo orden en todo el panel: documento (siempre de primero), nombre, contacto, lo propio
       // del modulo y al final el estado. El codigo no se pide: lo asigna el sistema.
       campos={[
-        { name: "nombres", label: "Nombres", required: true, minLength: 2, maxLength: 60 },
-        { name: "apellidos", label: "Apellidos", required: true, minLength: 2, maxLength: 60 },
         {
           name: "tipo_documento",
           label: "Tipo de documento",
@@ -99,6 +97,8 @@ export function OperariosPage() {
           required: true,
           normalizar: (valor, form) => normalizarDocumento(form.tipo_documento, valor),
         },
+        { name: "nombres", label: "Nombres", required: true, minLength: 2, maxLength: 60 },
+        { name: "apellidos", label: "Apellidos", required: true, minLength: 2, maxLength: 60 },
         { name: "correo", label: "Correo", type: "email", placeholder: "operario@empresa.com" },
         { name: "telefono", label: "Teléfono", type: "tel", placeholder: "300 000 0000" },
         { name: "cargo", label: "Cargo", options: cargos, required: true },

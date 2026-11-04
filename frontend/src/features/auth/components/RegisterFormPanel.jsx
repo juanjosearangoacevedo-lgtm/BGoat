@@ -30,31 +30,7 @@ export function RegisterFormPanel({
         </div>
 
         <form className="space-y-5" onSubmit={onSubmit}>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="nombres">Nombres</Label>
-              <Input
-                id="nombres"
-                placeholder="Juan José"
-                value={form.nombres}
-                onChange={setField("nombres")}
-                className={`h-12 ${errors.nombres ? "border-red-400" : ""}`}
-              />
-              {errors.nombres && <p className="text-xs text-red-500">{errors.nombres}</p>}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="apellidos">Apellidos</Label>
-              <Input
-                id="apellidos"
-                placeholder="Arango Acevedo"
-                value={form.apellidos}
-                onChange={setField("apellidos")}
-                className={`h-12 ${errors.apellidos ? "border-red-400" : ""}`}
-              />
-              {errors.apellidos && <p className="text-xs text-red-500">{errors.apellidos}</p>}
-            </div>
-          </div>
-
+          {/* El tipo y el número de documento van siempre de primeros. */}
           <div className="grid grid-cols-3 gap-4">
             <div className="space-y-2">
               <Label htmlFor="tipo_documento">Tipo</Label>
@@ -87,6 +63,31 @@ export function RegisterFormPanel({
                   {pistaDocumento(form.tipo_documento, form.numero_documento)}
                 </p>
               )}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label htmlFor="nombres">Nombres</Label>
+              <Input
+                id="nombres"
+                placeholder="Juan José"
+                value={form.nombres}
+                onChange={setField("nombres")}
+                className={`h-12 ${errors.nombres ? "border-red-400" : ""}`}
+              />
+              {errors.nombres && <p className="text-xs text-red-500">{errors.nombres}</p>}
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="apellidos">Apellidos</Label>
+              <Input
+                id="apellidos"
+                placeholder="Arango Acevedo"
+                value={form.apellidos}
+                onChange={setField("apellidos")}
+                className={`h-12 ${errors.apellidos ? "border-red-400" : ""}`}
+              />
+              {errors.apellidos && <p className="text-xs text-red-500">{errors.apellidos}</p>}
             </div>
           </div>
 

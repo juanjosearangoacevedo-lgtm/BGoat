@@ -44,6 +44,10 @@
   --dorado-claro: #E3A81B;
   --dorado-suave: #FBEFD9;     /* fondo naranja clarito: menu lateral (modulo elegido y cabecera) */
   --dorado-letra: #9A5A0E;     /* letra naranja legible sobre --dorado-suave */
+  --banner-desde: #B06A0E;     /* banner del panel: naranja mas oscuro que el de los */
+  --banner-hasta: #94550C;     /* botones para que la letra blanca se lea */
+  --marfil: #FBF8F2;           /* marfil fijo (no cambia en modo oscuro): botones del banner */
+  --marfil-letra: #9A5A0E;     /* su letra naranja, tambien fija */
 
   /* ── Ambar: avisos, "por llegar", falta un dato ─────────────────────────── */
   --ambar: #D49A17;
@@ -109,19 +113,20 @@
   --anillo-bajo: #E24B4A;
   --anillo-bajo-texto: #B23A3A;
 
-  /* ── Modo oscuro: verde bosque (los usa globals.css) ───────────────────────
-     Verdes muy oscuros de la familia de la marca (no negro): fondo, tarjetas
-     y bordes suben de tono para que se distingan. El dorado resalta. */
-  --oscuro-fondo: #12211C;       /* fondo de pagina */
-  --oscuro-superficie: #172923;  /* cabecera, menu, encabezados de tabla */
-  --oscuro-tarjeta: #1C3029;     /* tarjetas, modales, tablas */
-  --oscuro-linea: #2B453B;       /* bordes y divisiones */
-  --oscuro-acento: #3B5A4E;      /* bordes de campos, hover */
-  --oscuro-texto: #E6EFEA;       /* texto normal */
-  --oscuro-texto-fuerte: #F4F8F6;/* titulos */
-  --oscuro-texto-2: #C6D6CE;
-  --oscuro-texto-3: #AABFB5;     /* texto secundario */
-  --oscuro-texto-4: #9AB2A7;     /* pistas, iconos apagados */
+  /* ── Modo oscuro: carbon calido (los usa globals.css) ──────────────────────
+     Grises oscuros con un toque calido (sin verde y sin llegar a negro), que
+     combinan con el marfil y el naranja del modo claro. Fondo, tarjetas y
+     bordes suben de tono para que se distingan. */
+  --oscuro-fondo: #1F1D1B;       /* fondo de pagina */
+  --oscuro-superficie: #262320;  /* cabecera, menu, encabezados de tabla */
+  --oscuro-tarjeta: #2A2724;     /* tarjetas, modales, tablas */
+  --oscuro-linea: #3A3631;       /* bordes y divisiones */
+  --oscuro-acento: #4A453F;      /* bordes de campos, hover */
+  --oscuro-texto: #EDE8E1;       /* texto normal */
+  --oscuro-texto-fuerte: #F7F3EE;/* titulos */
+  --oscuro-texto-2: #D3CCC3;
+  --oscuro-texto-3: #BCB4AA;     /* texto secundario */
+  --oscuro-texto-4: #ABA398;     /* pistas, iconos apagados */
   --oscuro-marca-texto: #5FD39F; /* el verde de la marca como TEXTO sobre oscuro */
 }
 
@@ -206,6 +211,10 @@ html.dark.en-panel {
   --color-dorado-oscuro: var(--dorado-oscuro);
   --color-dorado-suave: var(--dorado-suave);
   --color-dorado-letra: var(--dorado-letra);
+  --color-banner-desde: var(--banner-desde);
+  --color-banner-hasta: var(--banner-hasta);
+  --color-marfil: var(--marfil);
+  --color-marfil-letra: var(--marfil-letra);
   --color-dorado-medio: var(--dorado-medio);
   --color-dorado-claro: var(--dorado-claro);
   --color-ambar: var(--ambar);

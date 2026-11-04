@@ -54,23 +54,7 @@ export function UsuarioFormModal({
             Datos personales
           </h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField
-              label="Nombres"
-              required
-              autoFocus
-              placeholder="Nombres del usuario"
-              value={form.nombres ?? ""}
-              error={errors.nombres}
-              onChange={(valor) => onChange("nombres", valor)}
-            />
-            <FormField
-              label="Apellidos"
-              required
-              placeholder="Apellidos del usuario"
-              value={form.apellidos ?? ""}
-              error={errors.apellidos}
-              onChange={(valor) => onChange("apellidos", valor)}
-            />
+            {/* El tipo y el número de documento van siempre de primeros. */}
             <FormField
               label="Tipo de documento"
               required
@@ -86,12 +70,29 @@ export function UsuarioFormModal({
             <FormField
               label="Número de documento"
               required
+              autoFocus
               placeholder={ejemploDocumento(tipo)}
               value={form.numero_documento ?? ""}
               error={errors.numero_documento}
               hint={pistaDocumento(tipo, form.numero_documento)}
               onChange={(valor) => onChange("numero_documento", normalizarDocumento(tipo, valor))}
               onBlur={() => onBlur?.("numero_documento")}
+            />
+            <FormField
+              label="Nombres"
+              required
+              placeholder="Nombres del usuario"
+              value={form.nombres ?? ""}
+              error={errors.nombres}
+              onChange={(valor) => onChange("nombres", valor)}
+            />
+            <FormField
+              label="Apellidos"
+              required
+              placeholder="Apellidos del usuario"
+              value={form.apellidos ?? ""}
+              error={errors.apellidos}
+              onChange={(valor) => onChange("apellidos", valor)}
             />
             <FormField
               label="Correo"
