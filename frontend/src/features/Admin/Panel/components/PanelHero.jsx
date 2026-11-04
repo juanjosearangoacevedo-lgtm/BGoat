@@ -71,10 +71,11 @@ export function PanelHero({ summary = {}, modules = [], onNavigate }) {
 
           <div className="ml-8 hidden lg:block">
             <div className="relative h-48 w-48">
-              <div className="absolute inset-0 animate-pulse rounded-full bg-ambar/20" />
-              <div className="delay-75 absolute inset-4 animate-pulse rounded-full bg-white/15" />
-              <div className="absolute inset-8 flex items-center justify-center rounded-full bg-white/20">
-                <Activity className="h-16 w-16 text-white" />
+              {/* Circulo marfil solido con el pulso en naranja: resalta sobre el banner. */}
+              <div className="absolute inset-0 animate-pulse rounded-full bg-marfil/20" />
+              <div className="delay-75 absolute inset-4 animate-pulse rounded-full bg-marfil/30" />
+              <div className="absolute inset-8 flex items-center justify-center rounded-full bg-marfil shadow-lg">
+                <Activity className="h-16 w-16 text-marfil-letra" />
               </div>
             </div>
           </div>
