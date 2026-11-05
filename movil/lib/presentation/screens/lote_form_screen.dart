@@ -344,7 +344,7 @@ class _LoteFormScreenState extends State<LoteFormScreen> {
                       helperText: 'Sale de la calculadora',
                       filled: true,
                       suffixIcon: IconButton(
-                        icon: const Icon(Icons.calculate_outlined, color: Paleta.primario),
+                        icon: Icon(Icons.calculate_outlined, color: Paleta.primario),
                         tooltip: 'Calcular desde el precio',
                         onPressed: _abrirCalculadoraSam,
                       ),
@@ -395,7 +395,7 @@ class _LoteFormScreenState extends State<LoteFormScreen> {
                   color: Paleta.alerta.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Row(
+                child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Icon(Icons.warning_amber_rounded, size: 17, color: Paleta.alerta),
@@ -578,7 +578,7 @@ class _CalculadoraSamHojaState extends State<_CalculadoraSamHoja> {
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 3),
-            const Text(
+            Text(
               'El SAM sale del precio pactado, no se inventa aparte.',
               style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
             ),
@@ -696,12 +696,12 @@ class _CalculadoraSamHojaState extends State<_CalculadoraSamHoja> {
           Expanded(
             child: Text(
               etiqueta,
-              style: const TextStyle(fontSize: 12.5, color: Paleta.textoSuave),
+              style: TextStyle(fontSize: 12.5, color: Paleta.textoSuave),
             ),
           ),
           Text(
             valor,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               color: Paleta.textoSuave,
               fontWeight: FontWeight.w600,
@@ -728,7 +728,7 @@ class _CantidadRecibidaInfo extends StatelessWidget {
       hijo: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.numbers, size: 18, color: Paleta.textoSuave),
+          Icon(Icons.numbers, size: 18, color: Paleta.textoSuave),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -741,7 +741,7 @@ class _CantidadRecibidaInfo extends StatelessWidget {
                   style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                 ),
                 const SizedBox(height: 3),
-                const Text(
+                Text(
                   'Se arma desde el panel web agregando filas de talla, color y '
                   'cantidad (las tres obligatorias): es la suma de esas filas, no un '
                   'número que se digite aquí. Sin eso, ningún módulo va a poder abrir '
@@ -766,9 +766,9 @@ class _NotaFicha extends StatelessWidget {
       hijo: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.attach_file, size: 18, color: Paleta.textoSuave),
+          Icon(Icons.attach_file, size: 18, color: Paleta.textoSuave),
           const SizedBox(width: 10),
-          const Expanded(
+          Expanded(
             child: Text(
               'La ficha técnica (la foto de la prenda y el PDF del cliente) se '
               'sube desde el panel web. La app la muestra donde haga falta: al '

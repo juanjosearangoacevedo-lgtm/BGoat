@@ -12,6 +12,7 @@ import 'data/repositories/resumen_repository_imp.dart';
 import 'presentation/providers/captura_provider.dart';
 import 'presentation/providers/jornada_provider.dart';
 import 'presentation/providers/lotes_provider.dart';
+import 'presentation/providers/modo_oscuro_provider.dart';
 import 'presentation/providers/ordenes_provider.dart';
 import 'presentation/providers/resumen_provider.dart';
 import 'presentation/providers/sesion_provider.dart';
@@ -53,6 +54,9 @@ class _BGoatAppState extends State<BGoatApp> {
       providers: [
         Provider<ApiCliente>.value(value: _api),
 
+        // Claro u oscuro: arranca con lo que quedo guardado en el telefono.
+        ChangeNotifierProvider(create: (_) => ModoOscuroProvider()..cargar()),
+
         // La sesion arranca sola: revisa el token guardado contra el servidor
         // antes de decidir si muestra el login o el menu.
         ChangeNotifierProvider(
@@ -85,14 +89,31 @@ class _BGoatAppState extends State<BGoatApp> {
           create: (_) => LotesProvider(LotesRepositoryImpl(_api)),
         ),
       ],
-      child: MaterialApp(
-        title: 'BGoat',
-        debugShowCheckedModeBanner: false,
-        theme: temaBGoat(),
-        home: const _Raiz(),
+      child: Consumer<ModoOscuroProvider>(
+        builder: (context, modo, _) {
+          // Muchas pantallas leen [Paleta] directo, sin pasar por el tema: al
+          // cambiar de modo se marca todo para que se vuelva a pintar, sin
+          // perder la pantalla en la que se estaba.
+          WidgetsBinding.instance.addPostFrameCallback((_) => _repintarTodo(context));
+          return MaterialApp(
+            title: 'BGoat',
+            debugShowCheckedModeBanner: false,
+            theme: temaBGoat(),
+            home: const _Raiz(),
+          );
+        },
       ),
     );
   }
+}
+
+void _repintarTodo(BuildContext context) {
+  void marcar(Element elemento) {
+    elemento.markNeedsBuild();
+    elemento.visitChildren(marcar);
+  }
+
+  if (context.mounted) (context as Element).visitChildren(marcar);
 }
 
 /// Decide que se ve: la pantalla de entrada o el menu.
@@ -120,7 +141,7 @@ class _Arranque extends StatelessWidget {
     final sesion = context.watch<SesionProvider>();
 
     return Scaffold(
-      backgroundColor: Paleta.primarioOscuro,
+      backgroundColor: Paleta.naranjaOscuro,
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -129,12 +150,12 @@ class _Arranque extends StatelessWidget {
               width: 66,
               height: 66,
               decoration: BoxDecoration(
-                color: Paleta.secundario,
+                color: Paleta.marfil,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: const Icon(
                 Icons.precision_manufacturing_outlined,
-                color: Colors.white,
+                color: Paleta.marfilLetra,
                 size: 34,
               ),
             ),

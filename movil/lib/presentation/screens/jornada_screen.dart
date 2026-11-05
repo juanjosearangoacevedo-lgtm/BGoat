@@ -171,7 +171,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                     if (modulo.nombreCliente != null)
                       Text(
                         modulo.nombreCliente!,
-                        style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                        style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                       ),
                   ],
                 ),
@@ -217,7 +217,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
                 ),
                 Text(
                   '${modulo.modulo.capacidadOperarios} puestos',
-                  style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                  style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                 ),
               ],
             ),
@@ -232,7 +232,7 @@ class _JornadaScreenState extends State<JornadaScreen> {
               child: const Text('Abrir'),
             )
           else
-            const Icon(Icons.lock_outline, size: 18, color: Paleta.textoSuave),
+            Icon(Icons.lock_outline, size: 18, color: Paleta.textoSuave),
         ],
       ),
     );
@@ -388,7 +388,7 @@ class _HojaJornada extends StatelessWidget {
             const TituloSeccion('Observaciones'),
             Text(
               jornada.observaciones!,
-              style: const TextStyle(color: Paleta.textoSuave, height: 1.45),
+              style: TextStyle(color: Paleta.textoSuave, height: 1.45),
             ),
           ],
           const SizedBox(height: 22),
@@ -423,7 +423,7 @@ class _HojaJornada extends StatelessWidget {
             const SizedBox(height: 10),
             if (jornada.estaAbierta)
               FilledButton.icon(
-                style: FilledButton.styleFrom(backgroundColor: Paleta.primarioOscuro),
+                style: FilledButton.styleFrom(backgroundColor: Paleta.naranjaOscuro),
                 onPressed: () => _cerrar(context),
                 icon: const Icon(Icons.lock_outline),
                 label: const Text('Cerrar la jornada'),
@@ -450,12 +450,12 @@ class _HojaJornada extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.info_outline, size: 17, color: Paleta.alerta),
+          Icon(Icons.info_outline, size: 17, color: Paleta.alerta),
           const SizedBox(width: 9),
           Expanded(
             child: Text(
               texto,
-              style: const TextStyle(fontSize: 12, height: 1.4, color: Paleta.texto),
+              style: TextStyle(fontSize: 12, height: 1.4, color: Paleta.texto),
             ),
           ),
         ],

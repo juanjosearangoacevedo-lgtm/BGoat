@@ -10,6 +10,9 @@ class Dato extends StatelessWidget {
   final IconData? icono;
   final bool destacado;
 
+  /// Color de la etiqueta; por defecto el texto suave (blanco sobre el resumen naranja).
+  final Color? colorEtiqueta;
+
   const Dato({
     super.key,
     required this.etiqueta,
@@ -17,6 +20,7 @@ class Dato extends StatelessWidget {
     this.color,
     this.icono,
     this.destacado = false,
+    this.colorEtiqueta,
   });
 
   @override
@@ -28,7 +32,7 @@ class Dato extends StatelessWidget {
         Row(
           children: [
             if (icono != null) ...[
-              Icon(icono, size: 13, color: Paleta.textoSuave),
+              Icon(icono, size: 13, color: colorEtiqueta ?? Paleta.textoSuave),
               const SizedBox(width: 4),
             ],
             Flexible(
@@ -36,9 +40,9 @@ class Dato extends StatelessWidget {
                 etiqueta,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
-                  color: Paleta.textoSuave,
+                  color: colorEtiqueta ?? Paleta.textoSuave,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -174,7 +178,7 @@ class TituloSeccion extends StatelessWidget {
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       detalle!,
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                     ),
                   ),
               ],

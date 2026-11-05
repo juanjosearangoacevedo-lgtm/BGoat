@@ -80,7 +80,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 icono: Icons.inventory_2_outlined,
                 titulo: 'Lotes',
                 detalle: 'El producto: referencia, SAM pactado y ficha técnica.',
-                color: Paleta.terciario,
+                color: Paleta.naranjaLetra,
                 permiso: sesion.puede('Lotes', 'VER'),
                 destino: const LotesScreen(),
               ),
@@ -93,7 +93,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 icono: Icons.assignment_outlined,
                 titulo: 'Órdenes de producción',
                 detalle: 'El compromiso sobre un lote. Nace libre y espera módulo.',
-                color: Paleta.primario,
+                color: Paleta.naranjaLetra,
                 permiso: sesion.puede('Ordenes', 'VER'),
                 destino: const OrdenesScreen(),
               ),
@@ -102,7 +102,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 icono: Icons.play_circle_outline,
                 titulo: 'Inicio de jornada',
                 detalle: 'Módulo, operarias y lote. Sin esto no se puede capturar.',
-                color: Paleta.secundario,
+                color: Paleta.naranjaLetra,
                 permiso: sesion.puede('Jornada', 'VER'),
                 destino: const JornadaScreen(),
               ),
@@ -111,7 +111,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 icono: Icons.grid_on_outlined,
                 titulo: 'Registro de producción',
                 detalle: 'La rejilla de la hora: unidades y la incidencia si la hubo.',
-                color: Paleta.exito,
+                color: Paleta.naranjaLetra,
                 permiso: sesion.puede('Captura', 'VER'),
                 insignia: captura.totalPendientes > 0 ? captura.totalPendientes : null,
                 destino: const CapturaScreen(),
@@ -121,7 +121,7 @@ class _MenuScreenState extends State<MenuScreen> {
                 icono: Icons.dashboard_outlined,
                 titulo: 'Tablero por módulo',
                 detalle: 'Cómo le fue a un módulo hoy, franja por franja.',
-                color: Paleta.info,
+                color: Paleta.naranjaLetra,
                 permiso: sesion.puede('Captura', 'VER'),
                 destino: const TableroScreen(),
               ),
@@ -139,7 +139,7 @@ class _MenuScreenState extends State<MenuScreen> {
           width: 44,
           height: 44,
           decoration: BoxDecoration(
-            color: Paleta.primario,
+            color: Paleta.naranja,
             borderRadius: BorderRadius.circular(12),
           ),
           alignment: Alignment.center,
@@ -163,7 +163,7 @@ class _MenuScreenState extends State<MenuScreen> {
               ),
               Text(
                 fechaLarga(hoy()),
-                style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
               ),
             ],
           ),
@@ -199,20 +199,32 @@ class _MenuScreenState extends State<MenuScreen> {
     final jornadasEnUso =
         totalModulos == 0 ? null : (jornada.modulosAbiertos.length * 100) ~/ totalModulos;
 
-    return Tarjeta(
-      hijo: Column(
+    // Naranja con letra blanca, como el banner del Panel web.
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Paleta.naranja, Paleta.naranjaOscuro],
+        ),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
         children: [
           FilaDeDatos([
             Dato(
               etiqueta: 'Producción diaria',
               valor: datos == null ? '—' : '${datos.produccionPeriodo}',
-              color: Paleta.primario,
+              color: Colors.white,
+              colorEtiqueta: Colors.white70,
               destacado: true,
             ),
             Dato(
               etiqueta: 'Eficiencia',
               valor: datos == null ? '—' : '${datos.eficiencia.round()}%',
-              color: Paleta.exito,
+              color: Colors.white,
+              colorEtiqueta: Colors.white70,
               destacado: true,
             ),
           ]),
@@ -221,13 +233,15 @@ class _MenuScreenState extends State<MenuScreen> {
             Dato(
               etiqueta: 'Cumpl. de meta',
               valor: datos == null ? '—' : '${datos.cumplimientoMeta.round()}%',
-              color: Paleta.secundario,
+              color: Colors.white,
+              colorEtiqueta: Colors.white70,
               destacado: true,
             ),
             Dato(
               etiqueta: 'Jornadas en uso',
               valor: jornadasEnUso == null ? '—' : '$jornadasEnUso%',
-              color: Paleta.terciario,
+              color: Colors.white,
+              colorEtiqueta: Colors.white70,
               destacado: true,
             ),
           ]),
@@ -238,7 +252,7 @@ class _MenuScreenState extends State<MenuScreen> {
               '% de defectos',
               style: TextStyle(
                 fontSize: 11,
-                color: Paleta.textoSuave,
+                color: Colors.white70,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -246,12 +260,12 @@ class _MenuScreenState extends State<MenuScreen> {
           const SizedBox(height: 6),
           BarraAvance(
             valor: (datos?.porcentajeDefectos ?? 0) / 100,
-            color: Paleta.error,
+            color: Paleta.marfil,
           ),
           const SizedBox(height: 6),
           Text(
             datos == null ? '—' : '${datos.porcentajeDefectos.toStringAsFixed(1)}% de la producción',
-            style: const TextStyle(fontSize: 11, color: Paleta.textoSuave),
+            style: const TextStyle(fontSize: 11, color: Colors.white70),
           ),
         ],
       ),
@@ -277,7 +291,7 @@ class _MenuScreenState extends State<MenuScreen> {
               color: Paleta.alerta.withValues(alpha: 0.14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.schedule, color: Paleta.alerta),
+            child: Icon(Icons.schedule, color: Paleta.alerta),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -289,14 +303,14 @@ class _MenuScreenState extends State<MenuScreen> {
                   style: const TextStyle(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
-                const Text(
+                Text(
                   'Son franjas que ya terminaron y siguen sin captura',
                   style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: Paleta.textoSuave),
+          Icon(Icons.chevron_right, color: Paleta.textoSuave),
         ],
       ),
     );
@@ -369,7 +383,7 @@ class _MenuScreenState extends State<MenuScreen> {
                   const SizedBox(height: 3),
                   Text(
                     permiso ? detalle : 'Su rol no tiene acceso a este módulo',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 12,
                       color: Paleta.textoSuave,
                       height: 1.35,

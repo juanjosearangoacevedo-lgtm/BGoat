@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/api_cliente.dart';
 import '../../core/tema.dart';
+import '../providers/modo_oscuro_provider.dart';
 import '../providers/sesion_provider.dart';
 import '../widgets/tarjetas.dart';
 import '../widgets/vistas_estado.dart';
@@ -90,12 +91,34 @@ class _AjustesScreenState extends State<AjustesScreen> {
   @override
   Widget build(BuildContext context) {
     final sesion = context.watch<SesionProvider>();
+    final modo = context.watch<ModoOscuroProvider>();
 
     return Scaffold(
       appBar: AppBar(title: const Text('Ajustes')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          const TituloSeccion(
+            'Apariencia',
+            detalle: 'El mismo modo oscuro del panel web',
+          ),
+          Tarjeta(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            hijo: SwitchListTile(
+              value: modo.oscuro,
+              onChanged: (valor) => context.read<ModoOscuroProvider>().cambiar(valor),
+              secondary: Icon(
+                modo.oscuro ? Icons.dark_mode_outlined : Icons.light_mode_outlined,
+                color: Paleta.naranjaLetra,
+              ),
+              title: const Text('Modo oscuro', style: TextStyle(fontWeight: FontWeight.w600)),
+              subtitle: Text(
+                modo.oscuro ? 'Tonos carbón, más descansado de noche' : 'Fondo marfil con tarjetas blancas',
+                style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
+              ),
+            ),
+          ),
+          const SizedBox(height: 22),
           const TituloSeccion(
             'Servidor',
             detalle: 'La dirección de la API de BGoat',
@@ -183,10 +206,10 @@ class _AjustesScreenState extends State<AjustesScreen> {
 
     return Tarjeta(
       alTocar: () => _usar(detalle),
-      borde: activo ? Paleta.primario : null,
+      borde: activo ? Paleta.naranja : null,
       hijo: Row(
         children: [
-          Icon(icono, color: activo ? Paleta.primario : Paleta.textoSuave),
+          Icon(icono, color: activo ? Paleta.naranjaLetra : Paleta.textoSuave),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -196,17 +219,17 @@ class _AjustesScreenState extends State<AjustesScreen> {
                 const SizedBox(height: 2),
                 Text(
                   detalle,
-                  style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                  style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   nota,
-                  style: const TextStyle(fontSize: 11, color: Paleta.textoSuave, height: 1.35),
+                  style: TextStyle(fontSize: 11, color: Paleta.textoSuave, height: 1.35),
                 ),
               ],
             ),
           ),
-          if (activo) const Icon(Icons.check_circle, color: Paleta.primario, size: 20),
+          if (activo) Icon(Icons.check_circle, color: Paleta.naranjaLetra, size: 20),
         ],
       ),
     );

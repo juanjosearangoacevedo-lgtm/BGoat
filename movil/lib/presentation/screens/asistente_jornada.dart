@@ -106,7 +106,7 @@ class AsistenteJornadaScreen extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Paleta.tarjeta,
         border: Border(top: BorderSide(color: Paleta.borde)),
       ),
@@ -269,12 +269,12 @@ class _PasoModulo extends StatelessWidget {
                         ? 'Corriendo ${modulo.codigoLote ?? "un lote"}'
                         : '${modulo.modulo.capacidadOperarios} puestos · umbral '
                             '${modulo.modulo.umbralCumplimiento.round()}%',
-                    style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                    style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                   ),
                 ],
               ),
             ),
-            if (elegido) const Icon(Icons.check_circle, color: Paleta.primario),
+            if (elegido) Icon(Icons.check_circle, color: Paleta.primario),
           ],
         ),
       ),
@@ -377,13 +377,13 @@ class _PasoTrabajo extends StatelessWidget {
                     ),
                     Text(
                       lote.nombreReferencia ?? lote.codigoReferencia ?? 'Sin referencia',
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
               ),
-              if (elegido) const Icon(Icons.check_circle, color: Paleta.primario),
+              if (elegido) Icon(Icons.check_circle, color: Paleta.primario),
             ],
           ),
           const SizedBox(height: 11),
@@ -414,7 +414,7 @@ class _PasoTrabajo extends StatelessWidget {
 
   Widget _sinFoto() => Container(
         color: Paleta.fondo,
-        child: const Icon(Icons.checkroom_outlined, color: Paleta.borde, size: 22),
+        child: Icon(Icons.checkroom_outlined, color: Paleta.borde, size: 22),
       );
 }
 
@@ -509,7 +509,7 @@ class _PasoOperarias extends StatelessWidget {
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Con esta configuración',
             style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
           ),
@@ -528,7 +528,7 @@ class _PasoOperarias extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'Estimada sobre los 520 minutos de martes a viernes. El dato exacto '
             'lo pone la rejilla según el horario del día.',
             style: TextStyle(fontSize: 11, color: Paleta.textoSuave, height: 1.35),
@@ -568,7 +568,7 @@ class _PasoOperarias extends StatelessWidget {
             ),
             hint: const Text('Sin identificar'),
             items: [
-              const DropdownMenuItem<int?>(
+              DropdownMenuItem<int?>(
                 value: null,
                 child: Text(
                   'Sin identificar',
@@ -608,7 +608,7 @@ class _Enunciado extends StatelessWidget {
           const SizedBox(height: 5),
           Text(
             detalle,
-            style: const TextStyle(color: Paleta.textoSuave, height: 1.45, fontSize: 13),
+            style: TextStyle(color: Paleta.textoSuave, height: 1.45, fontSize: 13),
           ),
         ],
       ),
@@ -640,7 +640,7 @@ class _Nota extends StatelessWidget {
           Expanded(
             child: Text(
               texto,
-              style: const TextStyle(fontSize: 12, height: 1.4, color: Paleta.texto),
+              style: TextStyle(fontSize: 12, height: 1.4, color: Paleta.texto),
             ),
           ),
         ],

@@ -293,7 +293,7 @@ class _OrdenFormScreenState extends State<OrdenFormScreen> {
                             children: [
                               PrioridadChip(widget.orden!.prioridad),
                               const SizedBox(width: 8),
-                              const Expanded(
+                              Expanded(
                                 child: Text(
                                   'por fecha de recepción del lote',
                                   style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
@@ -302,7 +302,7 @@ class _OrdenFormScreenState extends State<OrdenFormScreen> {
                               ),
                             ],
                           )
-                        : const Text(
+                        : Text(
                             'Se asigna sola al guardar',
                             style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                           ),
@@ -319,7 +319,7 @@ class _OrdenFormScreenState extends State<OrdenFormScreen> {
                         Expanded(
                           child: Text(
                             'No se edita',
-                            style: const TextStyle(fontSize: 11, color: Paleta.textoSuave),
+                            style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
@@ -433,7 +433,7 @@ class _OrdenFormScreenState extends State<OrdenFormScreen> {
           ]),
           if (!lote.tieneSam) ...[
             const SizedBox(height: 9),
-            const Text(
+            Text(
               'Este lote no tiene SAM pactado. La orden se puede crear, pero '
               'ningún módulo va a poder abrir jornada con él hasta que se le '
               'ponga el SAM.',
@@ -456,12 +456,12 @@ class _Nota extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Icon(Icons.info_outline, size: 15, color: Paleta.textoSuave),
+        Icon(Icons.info_outline, size: 15, color: Paleta.textoSuave),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             texto,
-            style: const TextStyle(fontSize: 11.5, color: Paleta.textoSuave, height: 1.4),
+            style: TextStyle(fontSize: 11.5, color: Paleta.textoSuave, height: 1.4),
           ),
         ),
       ],

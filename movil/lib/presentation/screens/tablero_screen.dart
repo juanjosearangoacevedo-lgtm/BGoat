@@ -142,13 +142,13 @@ class _TableroScreenState extends State<TableroScreen> {
                       ? '${modulo.jornada?.codigoLote ?? "—"} · '
                           '${entero(resumen.unidadesProducidas)} unidades'
                       : 'Sin jornada hoy',
-                  style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                  style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                   overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: Paleta.textoSuave),
+          Icon(Icons.chevron_right, color: Paleta.textoSuave),
         ],
       ),
     );
@@ -218,7 +218,7 @@ class _TableroScreenState extends State<TableroScreen> {
     final foto = api.urlDeArchivo(cabecera.fichaImagen);
 
     if (!tablero.tieneJornada) {
-      return const Tarjeta(
+      return Tarjeta(
         hijo: Row(
           children: [
             Icon(Icons.lock_clock_outlined, color: Paleta.textoSuave),
@@ -267,7 +267,7 @@ class _TableroScreenState extends State<TableroScreen> {
                     Text(
                       '${cabecera.cliente ?? "—"} · '
                       '${cabecera.referencia ?? "sin referencia"}',
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                     ),
                   ],
                 ),
@@ -311,7 +311,7 @@ class _TableroScreenState extends State<TableroScreen> {
             '${entero(tablero.totales?.unidadesProducidas ?? 0)} de '
             '${decimal(cabecera.metaDia, 0)} unidades · '
             '${tablero.franjasPendientes} franjas sin capturar',
-            style: const TextStyle(fontSize: 11, color: Paleta.textoSuave),
+            style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
           ),
         ],
       ),
@@ -356,13 +356,13 @@ class _TableroScreenState extends State<TableroScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Paleta.fondo,
         borderRadius: BorderRadius.vertical(top: Radius.circular(11)),
       ),
       child: Row(
         children: [
-          const SizedBox(
+          SizedBox(
             width: 52,
             child: Text(
               'Hora',
@@ -377,7 +377,7 @@ class _TableroScreenState extends State<TableroScreen> {
                 child: Text(
                   columna,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: Paleta.textoSuave,
@@ -418,7 +418,7 @@ class _TableroScreenState extends State<TableroScreen> {
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(top: BorderSide(color: Paleta.borde)),
       ),
       child: Column(
@@ -445,14 +445,14 @@ class _TableroScreenState extends State<TableroScreen> {
                             padding: const EdgeInsets.only(left: 3),
                             child: Text(
                               '${fila.minutosFranja}m',
-                              style: const TextStyle(fontSize: 9, color: Paleta.info),
+                              style: TextStyle(fontSize: 9, color: Paleta.info),
                             ),
                           ),
                       ],
                     ),
                     Text(
                       fechas.hora(fila.horaInicio),
-                      style: const TextStyle(fontSize: 10, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 10, color: Paleta.textoSuave),
                     ),
                   ],
                 ),
@@ -483,14 +483,14 @@ class _TableroScreenState extends State<TableroScreen> {
             Row(
               children: [
                 const SizedBox(width: 52),
-                const Icon(Icons.subdirectory_arrow_right, size: 12, color: Paleta.error),
+                Icon(Icons.subdirectory_arrow_right, size: 12, color: Paleta.error),
                 const SizedBox(width: 5),
                 Expanded(
                   child: Text(
                     fila.nota == null
                         ? fila.nombreCausa!
                         : '${fila.nombreCausa} — ${fila.nota}',
-                    style: const TextStyle(fontSize: 11, color: Paleta.textoSuave),
+                    style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -563,7 +563,7 @@ class _TableroScreenState extends State<TableroScreen> {
                       'diferencia la absorbe la empresa.'
                   : 'El módulo gastó menos minutos por prenda de los pactados: '
                       'hay margen para cotizar mejor.',
-              style: const TextStyle(fontSize: 11, color: Paleta.textoSuave, height: 1.4),
+              style: TextStyle(fontSize: 11, color: Paleta.textoSuave, height: 1.4),
             ),
           ],
           const Padding(

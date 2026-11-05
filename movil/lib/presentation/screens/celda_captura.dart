@@ -358,7 +358,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                 '${widget.modulo.modulo.codigo} · '
                 '${widget.modulo.jornada?.codigoLote ?? "sin lote"} · '
                 '${widget.franja.minutos} minutos',
-                style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
               ),
             ],
           ),
@@ -370,7 +370,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
               color: Paleta.info.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(999),
             ),
-            child: const Text(
+            child: Text(
               'Corrigiendo',
               style: TextStyle(
                 fontSize: 11,
@@ -422,7 +422,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Paleta.borde),
         ),
-        child: const Text(
+        child: Text(
           'Este lote no tiene desglose por talla y color: no se puede '
           'capturar producción.',
           style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
@@ -436,7 +436,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'PRODUCIDAS',
               style: TextStyle(
                 fontSize: 10,
@@ -447,7 +447,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
             ),
             Text(
               '$_producidasN',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 color: Paleta.primario,
@@ -490,7 +490,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                         ),
                         Text(
                           completo ? 'Completa' : 'Quedan $limite',
-                          style: const TextStyle(fontSize: 11, color: Paleta.textoSuave),
+                          style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
                         ),
                       ],
                     ),
@@ -531,7 +531,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
         ),
         child: Column(
           children: [
-            const Text(
+            Text(
               'OPERARIAS',
               style: TextStyle(
                 fontSize: 10,
@@ -543,7 +543,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
             const SizedBox(height: 2),
             Text(
               '${widget.modulo.personasSugeridas}',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 color: Paleta.secundario,
@@ -623,7 +623,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           color: Paleta.error.withValues(alpha: 0.09),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Row(
+        child: Row(
           children: [
             Icon(Icons.error_outline, size: 17, color: Paleta.error),
             SizedBox(width: 9),
@@ -674,7 +674,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
             const SizedBox(height: 11),
             Row(
               children: [
-                const Icon(Icons.warning_amber_rounded, size: 16, color: Paleta.alerta),
+                Icon(Icons.warning_amber_rounded, size: 16, color: Paleta.alerta),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
@@ -760,7 +760,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                       ),
                       Text(
                         '${_minutosDe(parada)} min',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           color: Paleta.error,
                         ),
@@ -778,7 +778,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           }),
         if (problema != null && _paradas.isNotEmpty) ...[
           const SizedBox(height: 8),
-          Text(problema, style: const TextStyle(fontSize: 12, color: Paleta.error)),
+          Text(problema, style: TextStyle(fontSize: 12, color: Paleta.error)),
         ],
         // Algunas incidencias exigen explicacion: el backend rechaza el
         // guardado sin ella, asi que el campo aparece solo cuando toca.
@@ -918,7 +918,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
   Widget _pie(CapturaProvider provider) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Paleta.tarjeta,
         border: Border(top: BorderSide(color: Paleta.borde)),
       ),

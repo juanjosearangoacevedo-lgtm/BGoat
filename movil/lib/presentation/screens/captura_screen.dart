@@ -159,7 +159,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                     child: Tarjeta(
                       hijo: Row(
                         children: [
-                          const Icon(Icons.lock_clock_outlined,
+                          Icon(Icons.lock_clock_outlined,
                               size: 19, color: Paleta.textoSuave),
                           const SizedBox(width: 11),
                           Expanded(
@@ -168,7 +168,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                               style: const TextStyle(fontWeight: FontWeight.w600),
                             ),
                           ),
-                          const Text(
+                          Text(
                             'Sin jornada',
                             style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                           ),
@@ -216,7 +216,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
           const SizedBox(height: 7),
           Text(
             '${rejilla.celdasRegistradas} de ${rejilla.celdasTotales} celdas capturadas',
-            style: const TextStyle(fontSize: 11, color: Paleta.textoSuave),
+            style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
           ),
         ],
       ),
@@ -273,7 +273,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                     ),
                     Text(
                       modulo.jornada?.nombreCliente ?? '—',
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -410,7 +410,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                     Text(
                       '${modulo.jornada?.nombreCliente ?? "—"} · '
                       '${modulo.jornada?.nombreReferencia ?? "sin referencia"}',
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                     ),
                   ],
                 ),
@@ -533,7 +533,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                             ),
                             child: Text(
                               '${franja.minutos} min',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 10,
                                 color: Paleta.info,
                                 fontWeight: FontWeight.w700,
@@ -567,7 +567,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                   umbral: modulo.modulo.umbralCumplimiento,
                 )
               else if (puedeCapturar)
-                const Icon(Icons.add_circle_outline, color: Paleta.primario),
+                Icon(Icons.add_circle_outline, color: Paleta.primario),
             ],
           ),
           if (celda != null && celda.tieneIncidencia) ...[
@@ -580,7 +580,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.report_problem_outlined,
+                  Icon(Icons.report_problem_outlined,
                       size: 14, color: Paleta.error),
                   const SizedBox(width: 7),
                   Expanded(
@@ -588,7 +588,7 @@ class _CapturaScreenState extends State<CapturaScreen> {
                       celda.minutosPerdidos > 0
                           ? '${celda.nombreCausa} · ${celda.minutosPerdidos} min perdidos'
                           : celda.nombreCausa ?? 'Con incidencia',
-                      style: const TextStyle(fontSize: 11.5, color: Paleta.texto),
+                      style: TextStyle(fontSize: 11.5, color: Paleta.texto),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),

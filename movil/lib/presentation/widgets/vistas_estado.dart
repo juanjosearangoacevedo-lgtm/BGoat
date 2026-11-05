@@ -16,7 +16,7 @@ class VistaCargando extends StatelessWidget {
         children: [
           const CircularProgressIndicator(),
           const SizedBox(height: 16),
-          Text(mensaje, style: const TextStyle(color: Paleta.textoSuave)),
+          Text(mensaje, style: TextStyle(color: Paleta.textoSuave)),
         ],
       ),
     );
@@ -42,12 +42,12 @@ class VistaError extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 52, color: Paleta.textoSuave),
+            Icon(Icons.cloud_off_outlined, size: 52, color: Paleta.textoSuave),
             const SizedBox(height: 16),
             Text(
               mensaje,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Paleta.texto, height: 1.45),
+              style: TextStyle(color: Paleta.texto, height: 1.45),
             ),
             if (alReintentar != null) ...[
               const SizedBox(height: 20),
@@ -99,7 +99,7 @@ class VistaVacia extends StatelessWidget {
               Text(
                 detalle!,
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: Paleta.textoSuave, height: 1.45),
+                style: TextStyle(color: Paleta.textoSuave, height: 1.45),
               ),
             ],
             if (accion != null) ...[const SizedBox(height: 20), accion!],
@@ -119,7 +119,7 @@ void avisar(BuildContext context, String mensaje, {bool esError = false}) {
     ..showSnackBar(
       SnackBar(
         content: Text(mensaje),
-        backgroundColor: esError ? Paleta.error : Paleta.primarioOscuro,
+        backgroundColor: esError ? Paleta.error : Paleta.aviso,
         duration: Duration(seconds: esError ? 5 : 3),
       ),
     );

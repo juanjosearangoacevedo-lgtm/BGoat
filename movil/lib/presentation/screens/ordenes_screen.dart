@@ -68,7 +68,7 @@ class _OrdenesScreenState extends State<OrdenesScreen> {
   Widget _filtros(OrdenesProvider provider) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Paleta.tarjeta,
         border: Border(bottom: BorderSide(color: Paleta.borde)),
       ),
@@ -145,16 +145,18 @@ class _OrdenesScreenState extends State<OrdenesScreen> {
     String texto, {
     required bool activo,
     required VoidCallback alTocar,
-    Color color = Paleta.primario,
+    Color? color,
   }) {
+    // El filtro elegido va en naranja, como el modulo elegido en el menu web.
+    final tono = color ?? Paleta.naranja;
     return GestureDetector(
       onTap: alTocar,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
         decoration: BoxDecoration(
-          color: activo ? color : Paleta.fondo,
+          color: activo ? tono : Paleta.fondo,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: activo ? color : Paleta.borde),
+          border: Border.all(color: activo ? tono : Paleta.borde),
         ),
         child: Text(
           texto,
@@ -217,7 +219,7 @@ class _OrdenesScreenState extends State<OrdenesScreen> {
                     const SizedBox(height: 2),
                     Text(
                       '${orden.nombreCliente ?? "—"} · ${orden.codigoLote ?? "—"}',
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -272,7 +274,7 @@ class _OrdenesScreenState extends State<OrdenesScreen> {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.schedule, size: 14, color: Paleta.error),
+                  Icon(Icons.schedule, size: 14, color: Paleta.error),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
@@ -371,7 +373,7 @@ class _HojaOrden extends StatelessWidget {
           Text(
             '${orden.nombreCliente ?? "—"} · ${orden.codigoLote ?? "—"} · '
             '${orden.nombreReferencia ?? "sin referencia"}',
-            style: const TextStyle(fontSize: 13, color: Paleta.textoSuave),
+            style: TextStyle(fontSize: 13, color: Paleta.textoSuave),
           ),
           const SizedBox(height: 18),
           Tarjeta(
@@ -435,7 +437,7 @@ class _HojaOrden extends StatelessWidget {
                             'pactados. Esa diferencia la absorbe la empresa.'
                         : 'Cada prenda esta saliendo en menos minutos de los '
                             'pactados: hay margen para renegociar el SAM.',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 11.5,
                       color: Paleta.textoSuave,
                       height: 1.4,
@@ -500,7 +502,7 @@ class _HojaOrden extends StatelessWidget {
                 ]),
                 if (orden.estaLibre) ...[
                   const SizedBox(height: 10),
-                  const Text(
+                  Text(
                     'Esta orden está esperando. La toma el módulo que abra su '
                     'jornada con ella, y desde ese momento ningún otro puede '
                     'cogerla.',
@@ -523,7 +525,7 @@ class _HojaOrden extends StatelessWidget {
                   const TituloSeccion('Observaciones'),
                   Text(
                     orden.observaciones!,
-                    style: const TextStyle(color: Paleta.textoSuave, height: 1.45),
+                    style: TextStyle(color: Paleta.textoSuave, height: 1.45),
                   ),
                 ],
               ),

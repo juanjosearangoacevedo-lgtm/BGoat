@@ -71,7 +71,7 @@ class _LotesScreenState extends State<LotesScreen> {
   Widget _filtros(LotesProvider provider) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Paleta.tarjeta,
         border: Border(bottom: BorderSide(color: Paleta.borde)),
       ),
@@ -138,16 +138,18 @@ class _LotesScreenState extends State<LotesScreen> {
     String texto, {
     required bool activo,
     required VoidCallback alTocar,
-    Color color = Paleta.primario,
+    Color? color,
   }) {
+    // El filtro elegido va en naranja, como el modulo elegido en el menu web.
+    final tono = color ?? Paleta.naranja;
     return GestureDetector(
       onTap: alTocar,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 7),
         decoration: BoxDecoration(
-          color: activo ? color : Paleta.fondo,
+          color: activo ? tono : Paleta.fondo,
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: activo ? color : Paleta.borde),
+          border: Border.all(color: activo ? tono : Paleta.borde),
         ),
         child: Text(
           texto,
@@ -202,7 +204,7 @@ class _LotesScreenState extends State<LotesScreen> {
       borde: Paleta.alerta,
       hijo: Row(
         children: [
-          const Icon(Icons.warning_amber_rounded, color: Paleta.alerta),
+          Icon(Icons.warning_amber_rounded, color: Paleta.alerta),
           const SizedBox(width: 11),
           Expanded(
             child: Text(
@@ -273,7 +275,7 @@ class _LotesScreenState extends State<LotesScreen> {
                     ),
                     Text(
                       lote.nombreCliente ?? '—',
-                      style: const TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                      style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
                       overflow: TextOverflow.ellipsis,
                     ),
                   ],
@@ -304,7 +306,7 @@ class _LotesScreenState extends State<LotesScreen> {
 
   Widget _sinFoto() => Container(
         color: Paleta.fondo,
-        child: const Icon(Icons.checkroom_outlined, color: Paleta.borde, size: 24),
+        child: Icon(Icons.checkroom_outlined, color: Paleta.borde, size: 24),
       );
 
   Future<void> _abrirFormulario([LoteEntity? lote]) async {
@@ -408,7 +410,7 @@ class _HojaLote extends StatelessWidget {
           Text(
             '${lote.nombreCliente ?? "—"} · '
             '${lote.nombreReferencia ?? lote.codigoReferencia ?? "sin referencia"}',
-            style: const TextStyle(fontSize: 13, color: Paleta.textoSuave),
+            style: TextStyle(fontSize: 13, color: Paleta.textoSuave),
           ),
           const SizedBox(height: 18),
           Tarjeta(
@@ -531,7 +533,7 @@ class _HojaLote extends StatelessWidget {
                             if (fila.codigoHex != null) ...[
                               Text(
                                 fila.codigoHex!,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11,
                                   color: Paleta.textoSuave,
                                 ),
@@ -558,7 +560,7 @@ class _HojaLote extends StatelessWidget {
                   const TituloSeccion('Observaciones'),
                   Text(
                     lote.observaciones!,
-                    style: const TextStyle(color: Paleta.textoSuave, height: 1.45),
+                    style: TextStyle(color: Paleta.textoSuave, height: 1.45),
                   ),
                 ],
               ),
@@ -569,7 +571,7 @@ class _HojaLote extends StatelessWidget {
             Tarjeta(
               hijo: Row(
                 children: [
-                  const Icon(Icons.picture_as_pdf_outlined, color: Paleta.error),
+                  Icon(Icons.picture_as_pdf_outlined, color: Paleta.error),
                   const SizedBox(width: 11),
                   const Expanded(
                     child: Text(

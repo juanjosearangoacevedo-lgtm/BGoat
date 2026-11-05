@@ -44,7 +44,7 @@ class BarraFecha extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Paleta.tarjeta,
         border: Border(bottom: BorderSide(color: Paleta.borde)),
       ),
