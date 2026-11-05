@@ -1,6 +1,12 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- La app habla con la API de BGoat: sin este permiso la version de
+         produccion (release) no puede conectarse a ningun servidor. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- usesCleartextTraffic: el servidor de la empresa y el backend del PC
+         son http (sin s); Android los bloquea si no se permite. -->
     <application
         android:label="bgoat_movil"
+        android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
