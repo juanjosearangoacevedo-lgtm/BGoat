@@ -1,4 +1,4 @@
-import { estaVacio, reglas } from "@/shared/validations";
+import { estaVacio, reglas, LIMITES_TELEFONO } from "@/shared/validations";
 
 /**
  * Reglas del formulario de cliente -> tabla `clientes`.
@@ -11,7 +11,7 @@ import { estaVacio, reglas } from "@/shared/validations";
 export const clienteLimites = {
   nombre: { min: 2, max: 120 },
   descripcion: { max: 255 },
-  telefono: { min: 7, max: 15 },
+  telefono: LIMITES_TELEFONO,
   direccion: { max: 200 },
 };
 

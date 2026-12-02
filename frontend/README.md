@@ -5,6 +5,7 @@ Panel web del sistema de gestión de producción textil de Confecciones God's Ey
 **React 18 + Vite + Tailwind 4.** Todo el código está en JavaScript (`.js` / `.jsx`).
 
 > Necesita el backend corriendo. Ver [`../backend/README.md`](../backend/README.md).
+> Cómo funciona el sistema completo está en [`../docs/`](../docs/README.md).
 
 ---
 
@@ -24,7 +25,7 @@ Abre http://localhost:5173/. La URL de la API se configura en `.env`:
 VITE_API_URL=http://localhost:4000/api
 ```
 
-Usuario inicial: `admin@bgoat.com` / `Bgoat2026*`
+El usuario inicial está en [`../backend/README.md`](../backend/README.md).
 
 ---
 
@@ -56,7 +57,7 @@ ver ninguna de sus entradas no se dibuja.
 
 ---
 
-## Las dos pantallas que importan
+## Las pantallas que importan
 
 ### 1. Inicio de jornada
 
@@ -96,8 +97,9 @@ operarias en el catálogo para poder arrancar el día.
 El corazón del sistema, y lo que reemplaza el tablero de la pared.
 
 Una **rejilla de módulos × horas**: la digitadora toca la celda de cada módulo
-para registrar la hora. Solo digita tres cosas —unidades, defectuosas y, si el
-cumplimiento cae bajo el umbral, la incidencia—; las personas vienen
+para registrar la hora. Digita las unidades buenas repartidas por talla y
+color, las defectuosas, las paradas (causa, hora de inicio y hora de fin) y,
+si el cumplimiento cae bajo el umbral, la incidencia. Las personas vienen
 precargadas de la hora anterior y **la meta y el porcentaje los calcula el
 sistema**.
 
@@ -143,21 +145,25 @@ confirma de un vistazo, al iniciar la jornada, que el lote es el correcto) y el
 **PDF** (que se abre para leer el detalle). El destino lo decide el tipo del
 archivo, no un selector.
 
-El **desglose por talla y color** va colapsado y es opcional: dejarlo vacío no
-bloquea el guardado, porque la producción se mide por lote y a veces ese dato
-no viene en la hoja.
+El **desglose por talla y color** es obligatorio y define la cantidad del
+lote: cada fila lleva talla, color y una cantidad mayor que cero, y la
+cantidad del lote es la suma. Se llena desde que se crea el lote. Sin
+desglose no se puede crear la orden ni iniciar la jornada.
+
+El **SAM** y el **valor de maquila** salen de la calculadora de SAM
+(`CalculadoraSamModal`), que parte del precio pactado con el cliente.
 
 ### El Panel
 
 Dashboard, Indicadores y Reportes eran tres entradas de menú que leían las
-mismas vistas y respondían a la misma pregunta. Ahora son tres pestañas de una
-sola pantalla, y cada una monta su hook solo cuando está activa: traer las tres
-de entrada sería pagar tres veces por lo que casi siempre se mira una.
+mismas vistas y respondían a la misma pregunta. Ahora son una sola pantalla
+con dos pestañas: **Resumen** e **Indicadores y Reportes**. Cada una monta su
+hook solo cuando está activa.
 
-Con la fusión desaparecieron dos pares de componentes que hacían lo mismo:
-`KPICards`/`IndicadoresKpis` (los cuatro KPIs de Indicadores eran un
-subconjunto exacto de los ocho del Dashboard) y
-`ProductivityCharts`/`ReportesGraficos` (las mismas cuatro series).
+Indicadores y Reportes terminaron siendo una sola pestaña porque mostraban lo
+mismo bajo dos filtros de fecha distintos. Lo que cada una tenía y la otra no
+—el Pareto de causas y el SAM real, y la exportación— se conservó sin
+repetirse.
 
 ### La pantalla de Módulos
 
@@ -188,35 +194,38 @@ marca en rojo.
 ```text
 src/
   features/
-    landing/                  Pagina publica
-    auth/                     Login, registro y recuperar contrasena
+    landing/                  Página pública
+    auth/                     Login, registro, recuperar y restablecer contraseña
     Admin/
-      Layout/                 AdminLayout, Header, Sidebar, Breadcrumb
+      Layout/                 AdminLayout, Header, Sidebar, Breadcrumb y el menú
       Jornada/                EL ASISTENTE de inicio de jornada
-      Captura/                LA REJILLA horaria (nucleo del sistema)
-      Panel/                  Resumen + Indicadores + Reportes, en tres pestanas
-      Modulos/                Tablero y CRUD de modulos
-      Operarios/              Personal de planta
-      Causas/                 Catalogo de incidencias
-      Ordenes/                Listado, formulario y detalle con curva de arranque
+      Captura/                LA REJILLA horaria (núcleo del sistema) y el tablero por módulo
+      Panel/                  Resumen + Indicadores y Reportes, en dos pestañas
       Lotes/                  EL LOTE: pedido, referencia, SAM, ficha y desglose
+      Ordenes/                Listado, formulario y detalle con curva de arranque
       Clientes/               Cliente-marca unificado
+      Tallas/  Colores/       Catálogos del desglose del lote
+      Modulos/                Tablero y CRUD de módulos
+      Operarios/              Personal de planta
+      Causas/                 Catálogo de incidencias
+      DiasNoLaborales/        Festivos y cierres
       Usuarios/  Roles/
   shared/
     components/               Primitivas de UI + componentes propios
     contexts/                 AuthContext, DarkModeContext
     hooks/                    useCrudResource, useCatalogo, useRecordatorioHora
     services/                 apiClient, endpoints
+    validations/              Reglas de validación reutilizables
     styles/  utils/
   index.js                    Punto de entrada (lo carga index.html)
   routes.js                   Registro de rutas
 ```
 
-**Solo queda la UI que se usa.** La carpeta venia con el catalogo completo de
-shadcn/ui --acordeones, carruseles, menubar, calendario, un sidebar propio-- y
+**Solo queda la UI que se usa.** La carpeta venía con el catálogo completo de
+shadcn/ui —acordeones, carruseles, menubar, calendario, un sidebar propio— y
 ninguna pantalla lo tocaba: 41 archivos y 43 dependencias de npm (MUI,
 react-router, react-dnd, react-slick, react-hook-form...) que solo alargaban la
-instalacion. De 57 dependencias quedaron **14**.
+instalación. De 57 dependencias quedaron **14**.
 
 ### Componentes compartidos propios
 
@@ -280,8 +289,8 @@ su rol puede ver, y el backend valida lo mismo en cada ruta.
 
 ## Qué falta
 
-- **Exportación a Excel y PDF**: los botones están en Reportes, la generación del
-  archivo no está implementada.
+- **Exportación a PDF y a Excel nativo**: hoy los listados y los reportes se
+  exportan a CSV (`shared/utils/exportar.js`), que Excel abre directamente.
 - **Modo offline en la captura**: hoy la rejilla necesita conexión. El diseño
   conceptual lo pide porque la planta tiene zonas sin señal.
 - **Alertas push**: las alertas de módulo bajo umbral y orden en riesgo se ven en

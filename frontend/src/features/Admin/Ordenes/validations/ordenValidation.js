@@ -30,9 +30,11 @@ export function crearOrdenEsquema({ loteOptions = [] } = {}) {
       reglas.seleccionRequerida("El lote"),
       reglas.opcionValida(loteOptions, "El lote seleccionado"),
     ],
-    // Supuesto de planeacion, no una eficiencia declarada de forma fija:
-    // German lo ajusta a mano por pedido y puede dejarlo vacio.
+    // Supuesto de planeacion (no la eficiencia real, que se mide sola).
+    // Obligatoria: con ella el plan calcula la fecha de entrega
+    // (`backend/src/lib/plan.js`); cuando era opcional ninguna orden la tenia.
     eficiencia_esperada: [
+      reglas.requerido("La eficiencia esperada"),
       reglas.numero({ ...ordenLimites.eficienciaEsperada, etiqueta: "La eficiencia esperada" }),
     ],
     observaciones: [

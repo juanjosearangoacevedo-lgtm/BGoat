@@ -1,8 +1,9 @@
 import { Plus, Users } from "lucide-react";
 import { Button } from "@/shared/components/button";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataList } from "@/shared/components/DataList";
 import { EliminarDialog } from "@/shared/components/EliminarDialog";
+import { EstadoDialog } from "@/shared/components/EstadoDialog";
+import { registroActivo } from "@/shared/hooks/useCrudResource";
 import { ExportMenu } from "@/shared/components/ExportMenu";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -119,6 +120,8 @@ export function UsuariosPage() {
               opciones={[MODOS.TABLA, MODOS.LISTA]}
             />
             <ExportMenu
+              permiso="Usuarios"
+              titulo="Usuarios"
               columnas={columnas}
               filtrados={lista.filtrados}
               todos={usuarios.items}
@@ -201,12 +204,12 @@ export function UsuariosPage() {
       />
 
       {/* "Activar" es lo que queda en un usuario inactivo o bloqueado; eliminar lo inactiva (ver EliminarDialog). */}
-      <ConfirmDialog
-        open={Boolean(objetivoEstado)}
-        tono="exito"
-        title="¿Activar usuario?"
-        description={`${nombreCompleto(objetivoEstado)} podrá volver a iniciar sesión. Si estaba bloqueado, se limpian los intentos fallidos.`}
-        confirmLabel="Activar"
+      <EstadoDialog
+        objetivo={objetivoEstado}
+        activo={registroActivo(objetivoEstado)}
+        entidad="usuario"
+        nombre={nombreCompleto(objetivoEstado)}
+        alActivar="podrá volver a iniciar sesión. Si estaba bloqueado, se limpian los intentos fallidos."
         loading={usuarios.procesando}
         onCancel={() => usuarios.setEstadoTarget(null)}
         onConfirm={() => usuarios.cambiarEstado(objetivoEstado)}

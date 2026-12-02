@@ -37,9 +37,6 @@ class ApiError implements Exception {
   /// El cumplimiento cayo bajo el umbral: la incidencia es obligatoria.
   bool get requiereCausa => detalle['requiere_causa'] == true;
 
-  /// La incidencia escogida exige que se explique que paso.
-  bool get requiereNota => detalle['requiere_nota'] == true;
-
   @override
   String toString() => mensaje;
 }

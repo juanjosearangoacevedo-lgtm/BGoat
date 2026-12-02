@@ -22,6 +22,31 @@ const POR_PAGINA_MAXIMO = 500;
 /** Columna que guarda el estado en todas las tablas del schema bgoat. */
 const CAMPO_ESTADO = "estado";
 
+/**
+ * Si el registro esta activo: "ACTIVO" en `estado`, o 1/true en una columna
+ * de si/no como `lotes.activo`.
+ */
+/**
+ * Al activar una cuenta, el backend avisa al usuario por correo y dice si
+ * salio (`correo_activacion`). Se le cuenta a quien la activo, para que no
+ * suponga que el usuario ya se entero.
+ */
+function avisarCorreoActivacion(respuesta) {
+  const estado = respuesta?.correo_activacion;
+  if (estado === "enviado") toast.info("Se le avisó por correo que su cuenta está activa");
+  if (estado === "sin_configurar") {
+    toast.warning("No se envió el correo de activación: el correo del sistema no está configurado");
+  }
+  if (estado === "fallo") toast.warning("No se pudo enviar el correo de activación");
+}
+
+export function registroActivo(fila, campo = CAMPO_ESTADO) {
+  const valor = fila?.[campo];
+  if (typeof valor === "boolean") return valor;
+  if (typeof valor === "number" || /^[01]$/.test(String(valor ?? ""))) return Number(valor) === 1;
+  return String(valor || "").toUpperCase().startsWith("ACTIV");
+}
+
 export function useCrudResource({
   recurso,
   emptyForm = {},
@@ -186,6 +211,7 @@ export function useCrudResource({
           : await apiClient.post(recurso, payload);
 
         toast.success(editing ? "Cambios guardados correctamente" : "Registro creado correctamente");
+        avisarCorreoActivacion(guardado);
         setModalOpen(false);
         setErrors({});
         await cargar();
@@ -211,21 +237,24 @@ export function useCrudResource({
       const id = item?.[idField];
       if (!id) return false;
 
-      const activo = String(item[campoEstado] || "").toUpperCase().startsWith("ACTIV");
-      // `??` y no `||`: un destino "desactivar" valido puede ser `0` o
+      const activo = registroActivo(item, campoEstado);
+      // Una columna de si/no (`lotes.activo`) va con 1/0; las demas con texto.
+      const esSiNo = /^[01]$/.test(String(item[campoEstado] ?? "")) || typeof item[campoEstado] === "boolean";
+      // `??` y no `||`: un destino "inactivar" valido puede ser `0` o
       // `false`, y esos son falsy pero no "sin especificar".
-      const destino = nuevoEstado ?? (activo ? "INACTIVO" : "ACTIVO");
+      const destino = nuevoEstado ?? (esSiNo ? (activo ? 0 : 1) : activo ? "INACTIVO" : "ACTIVO");
       const activando = destino === 1 || destino === true || String(destino).toUpperCase().startsWith("ACTIV");
 
       setProcesando(true);
       try {
-        await apiClient.put(`${recurso}/${id}`, { ...item, [campoEstado]: destino });
+        const respuesta = await apiClient.put(`${recurso}/${id}`, { ...item, [campoEstado]: destino });
 
         // La fila se refresca al instante y luego se confirma con el backend.
         setItems((previo) =>
           previo.map((fila) => (fila[idField] === id ? { ...fila, [campoEstado]: destino } : fila)),
         );
-        toast.success(activando ? `Se activó ${nombreDe(item)}` : `Se desactivó ${nombreDe(item)}`);
+        toast.success(activando ? `Se activó ${nombreDe(item)}` : `Se inactivó ${nombreDe(item)}`);
+        avisarCorreoActivacion(respuesta);
         await cargar();
         return true;
       } catch (problema) {
@@ -239,7 +268,7 @@ export function useCrudResource({
     [cargar, idField, recurso, nombreDe, campoEstado],
   );
 
-  /** Elimina (o inactiva, segun la regla del backend). */
+  /** Elimina de verdad. El backend lo rechaza si el registro tiene historial. */
   const eliminar = useCallback(
     async (item) => {
       const id = item?.[idField];

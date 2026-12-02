@@ -1,8 +1,9 @@
 import { Factory, Plus } from "lucide-react";
 import { Button } from "@/shared/components/button";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataList } from "@/shared/components/DataList";
 import { EliminarDialog } from "@/shared/components/EliminarDialog";
+import { EstadoDialog } from "@/shared/components/EstadoDialog";
+import { registroActivo } from "@/shared/hooks/useCrudResource";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { ExportMenu } from "@/shared/components/ExportMenu";
 import { FilterBar } from "@/shared/components/FilterBar";
@@ -111,6 +112,8 @@ export function ModulosPage() {
           <>
             <ViewToggle modo={vista.modo} onChange={vista.setModo} />
             <ExportMenu
+              permiso="Modulos"
+              titulo="Módulos"
               columnas={columnas}
               filtrados={lista.filtrados}
               todos={modulos.modulos}
@@ -223,12 +226,12 @@ export function ModulosPage() {
       />
 
       {/* "Activar" es lo que queda en un módulo inactivo; eliminar lo inactiva (ver EliminarDialog). */}
-      <ConfirmDialog
-        open={Boolean(objetivoEstado)}
-        tono="exito"
-        title="¿Activar módulo?"
-        description={`El módulo ${objetivoEstado?.codigo} volverá a recibir órdenes de producción.`}
-        confirmLabel="Activar"
+      <EstadoDialog
+        objetivo={objetivoEstado}
+        activo={registroActivo(objetivoEstado)}
+        entidad="módulo"
+        nombre={objetivoEstado?.codigo}
+        alActivar="volverá a recibir órdenes de producción."
         loading={modulos.procesando}
         onCancel={() => modulos.setEstadoTarget(null)}
         onConfirm={() => modulos.cambiarEstado(objetivoEstado)}

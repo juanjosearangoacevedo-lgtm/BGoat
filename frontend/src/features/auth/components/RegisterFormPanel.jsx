@@ -108,7 +108,10 @@ export function RegisterFormPanel({
             <Label htmlFor="telefono">Teléfono</Label>
             <Input
               id="telefono"
-              placeholder="300 000 0000"
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel"
+              placeholder="3000000000"
               value={form.telefono}
               onChange={setField("telefono")}
               className="h-12"

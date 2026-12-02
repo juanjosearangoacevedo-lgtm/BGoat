@@ -36,6 +36,7 @@ INSERT IGNORE INTO `roles` (`nombre`, `descripcion`, `estado`) VALUES
 -- Alcance por modulo:
 --   CONSULTA    -> VER, EXPORTAR                (tableros)
 --   SIN_BORRADO -> VER, CREAR, EDITAR           (no se borran registros)
+--   MATRIZ      -> VER, EDITAR                  (la matriz de permisos de un rol)
 --   COMPLETO    -> las cinco acciones
 --
 -- `Panel` es un solo modulo porque es una sola pantalla: el resumen, los
@@ -43,36 +44,72 @@ INSERT IGNORE INTO `roles` (`nombre`, `descripcion`, `estado`) VALUES
 -- entradas de menu que llevaban a lo mismo. `EXPORTAR` sigue separado de
 -- `VER` para poder dar consulta sin dar descarga.
 -- ---------------------------------------------------------------------
+-- `nombre_visible` es como se llama el modulo para quien asigna roles: el
+-- mismo nombre del menu ("Operarias", "Incidencias"), no la clave interna.
+-- Lo usa `descripcion` ("Ver · Operarias"). Es el mismo texto de
+-- `backend/src/lib/permisos.js`: si se agrega un modulo, va en los dos.
+--
+-- `Permisos` (la matriz de un rol) solo se ve y se edita: no hay nada que
+-- crear ni eliminar, por eso su alcance es MATRIZ.
+DROP TEMPORARY TABLE IF EXISTS `tmp_modulos_permiso`;
+CREATE TEMPORARY TABLE `tmp_modulos_permiso` (
+  `modulo` VARCHAR(50) NOT NULL PRIMARY KEY,
+  `nombre_visible` VARCHAR(80) NOT NULL,
+  `alcance` VARCHAR(20) NOT NULL
+) DEFAULT CHARACTER SET = utf8mb4;
+INSERT INTO `tmp_modulos_permiso` (`modulo`, `nombre_visible`, `alcance`) VALUES
+  ('Panel',     'Panel',                  'CONSULTA'),
+  ('Jornada',   'Inicio de jornada',      'SIN_BORRADO'),
+  ('Captura',   'Registro de producción', 'SIN_BORRADO'),
+  ('Usuarios',  'Usuarios',               'COMPLETO'),
+  ('Roles',     'Roles',                  'COMPLETO'),
+  ('Permisos',  'Permisos de los roles',  'MATRIZ'),
+  ('Clientes',  'Clientes',               'COMPLETO'),
+  ('Lotes',     'Lotes',                  'COMPLETO'),
+  ('Operarios', 'Operarias',              'COMPLETO'),
+  ('Modulos',   'Módulos',                'COMPLETO'),
+  ('Ordenes',   'Órdenes de producción',  'COMPLETO'),
+  ('Causas',    'Incidencias',            'COMPLETO');
+
+DROP TEMPORARY TABLE IF EXISTS `tmp_acciones_permiso`;
+CREATE TEMPORARY TABLE `tmp_acciones_permiso` (
+  `accion` VARCHAR(20) NOT NULL PRIMARY KEY,
+  `nombre_visible` VARCHAR(20) NOT NULL
+) DEFAULT CHARACTER SET = utf8mb4;
+INSERT INTO `tmp_acciones_permiso` (`accion`, `nombre_visible`) VALUES
+  ('VER', 'Ver'), ('CREAR', 'Crear'), ('EDITAR', 'Editar'),
+  ('ELIMINAR', 'Eliminar'), ('EXPORTAR', 'Exportar');
+
 INSERT IGNORE INTO `permisos` (`nombre`, `modulo`, `accion`, `descripcion`)
 SELECT
   CONCAT(LOWER(REPLACE(m.modulo, ' ', '_')), '.', LOWER(a.accion)),
   m.modulo,
   a.accion,
-  CONCAT(a.accion, ' en el modulo ', m.modulo)
-FROM (
-  SELECT 'Panel'           AS modulo, 'CONSULTA'    AS alcance UNION ALL
-  SELECT 'Jornada',              'SIN_BORRADO'                 UNION ALL
-  SELECT 'Captura',              'SIN_BORRADO'                 UNION ALL
-  SELECT 'Usuarios',             'COMPLETO'                    UNION ALL
-  SELECT 'Roles',                'COMPLETO'                    UNION ALL
-  SELECT 'Permisos',             'SIN_BORRADO'                 UNION ALL
-  SELECT 'Clientes',             'COMPLETO'                    UNION ALL
-  SELECT 'Lotes',                'COMPLETO'                    UNION ALL
-  SELECT 'Operarios',            'COMPLETO'                    UNION ALL
-  SELECT 'Modulos',              'COMPLETO'                    UNION ALL
-  SELECT 'Ordenes',              'COMPLETO'                    UNION ALL
-  SELECT 'Causas',               'COMPLETO'
-) m
-JOIN (
-  SELECT 'VER'      AS accion UNION ALL
-  SELECT 'CREAR'              UNION ALL
-  SELECT 'EDITAR'             UNION ALL
-  SELECT 'ELIMINAR'           UNION ALL
-  SELECT 'EXPORTAR'
-) a
+  CONCAT(a.nombre_visible, ' · ', m.nombre_visible)
+FROM `tmp_modulos_permiso` m
+JOIN `tmp_acciones_permiso` a
   ON  (m.alcance = 'COMPLETO')
   OR  (m.alcance = 'CONSULTA'    AND a.accion IN ('VER', 'EXPORTAR'))
-  OR  (m.alcance = 'SIN_BORRADO' AND a.accion IN ('VER', 'CREAR', 'EDITAR'));
+  OR  (m.alcance = 'SIN_BORRADO' AND a.accion IN ('VER', 'CREAR', 'EDITAR'))
+  OR  (m.alcance = 'MATRIZ'      AND a.accion IN ('VER', 'EDITAR'));
+
+-- En una base que ya tenia permisos, el INSERT IGNORE no cambia nada: aqui
+-- se les pone la descripcion legible ("CREAR en el modulo Causas" pasa a
+-- "Crear · Incidencias").
+UPDATE `permisos` p
+  JOIN `tmp_modulos_permiso` m ON m.modulo = p.modulo
+  JOIN `tmp_acciones_permiso` a ON a.accion = p.accion
+   SET p.descripcion = CONCAT(a.nombre_visible, ' · ', m.nombre_visible);
+
+-- "Crear permisos" no habilitaba nada: ninguna ruta lo pide. Se retira (y
+-- con el, su asignacion a los roles) para que la lista diga solo lo que hace.
+DELETE rp FROM `rol_permiso` rp
+  JOIN `permisos` p ON p.id_permiso = rp.id_permiso
+ WHERE p.modulo = 'Permisos' AND p.accion = 'CREAR';
+DELETE FROM `permisos` WHERE `modulo` = 'Permisos' AND `accion` = 'CREAR';
+
+DROP TEMPORARY TABLE IF EXISTS `tmp_modulos_permiso`;
+DROP TEMPORARY TABLE IF EXISTS `tmp_acciones_permiso`;
 
 -- ---------------------------------------------------------------------
 -- Administrador: todos los permisos
@@ -119,8 +156,8 @@ WHERE r.nombre = 'Operario';
 -- pasar), INTERNA (responsabilidad de la empresa) y EXTERNA (del
 -- cliente, y por lo tanto negociable).
 --
--- `requiere_nota` es la explicacion adicional obligatoria: se exige
--- donde el nombre de la causa no alcanza para entender que paso.
+-- `requiere_nota` ya no se usa: la nota de una hora es siempre opcional
+-- (revision del instructor, noviembre de 2026). La columna queda en la tabla.
 -- ---------------------------------------------------------------------
 -- `codigo` es el nombre de la causa y `descripcion` la explicacion
 -- larga (opcional). El responsable sale del catalogo `responsables`.

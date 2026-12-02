@@ -123,6 +123,17 @@ export function useOrdenForm({ orderData } = {}) {
 
   const loteSeleccionado = lotes.buscar(form.id_lote);
 
+  // Un lote se produce en una sola orden: no se ofrecen los que ya tienen una
+  // (`numero_orden` viene en el listado de lotes), ni los inactivos o ya
+  // terminados. El de la orden que se edita si aparece. La regla la aplica
+  // el backend (`exigirLoteAsignable`); esto solo evita ofrecer lo que va a rechazar.
+  const loteActual = String(orderData?.id_lote ?? "");
+  const lotesAsignables = lotes.options.filter((opcion) => {
+    if (opcion.value === loteActual) return true;
+    const fila = lotes.buscar(opcion.value);
+    return fila && !fila.numero_orden && Number(fila.activo) === 1 && fila.estado !== "FINALIZADO";
+  });
+
   /**
    * Cuantas operarias suponer. Arranca en la capacidad tipica de la
    * planta --la mediana de los modulos activos-- y la puede cambiar quien
@@ -260,7 +271,7 @@ export function useOrdenForm({ orderData } = {}) {
     guardar,
     buildPayload,
     loteSeleccionado,
-    loteOptions: lotes.options,
+    loteOptions: lotesAsignables,
     personasSupuestas: personas,
     setPersonasSupuestas,
   };

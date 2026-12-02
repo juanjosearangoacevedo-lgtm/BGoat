@@ -1,8 +1,9 @@
 import { Building2, Plus } from "lucide-react";
 import { Button } from "@/shared/components/button";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataList } from "@/shared/components/DataList";
 import { EliminarDialog } from "@/shared/components/EliminarDialog";
+import { EstadoDialog } from "@/shared/components/EstadoDialog";
+import { registroActivo } from "@/shared/hooks/useCrudResource";
 import { EmptyState } from "@/shared/components/EmptyState";
 import { ExportMenu } from "@/shared/components/ExportMenu";
 import { FilterBar } from "@/shared/components/FilterBar";
@@ -121,6 +122,8 @@ export function ClientesPage() {
           <>
             <ViewToggle modo={vista.modo} onChange={vista.setModo} />
             <ExportMenu
+              permiso="Clientes"
+              titulo="Clientes"
               columnas={columnas}
               filtrados={lista.filtrados}
               todos={lista.filtrados}
@@ -226,12 +229,12 @@ export function ClientesPage() {
       />
 
       {/* "Activar" es lo que queda en un cliente inactivo; eliminar lo inactiva (ver EliminarDialog). */}
-      <ConfirmDialog
-        open={Boolean(objetivoEstado)}
-        tono="exito"
-        title="¿Activar cliente?"
-        description={`${objetivoEstado?.nombre} volverá a aparecer al crear lotes y al iniciar la jornada.`}
-        confirmLabel="Activar"
+      <EstadoDialog
+        objetivo={objetivoEstado}
+        activo={registroActivo(objetivoEstado)}
+        entidad="cliente"
+        nombre={objetivoEstado?.nombre}
+        alActivar="volverá a aparecer al crear lotes y al iniciar la jornada."
         loading={clientes.procesando}
         onCancel={() => clientes.setEstadoTarget(null)}
         onConfirm={() => clientes.cambiarEstado(objetivoEstado)}

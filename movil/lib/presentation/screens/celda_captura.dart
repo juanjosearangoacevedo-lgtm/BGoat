@@ -241,7 +241,7 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
     // El rechazo por falta de incidencia no es un error: es una pregunta. En
     // vez de un mensaje rojo y ya, se abre el selector y se explica.
-    if (resultado.pideCausa || resultado.pideNota) {
+    if (resultado.pideCausa) {
       setState(() => _resaltarIncidencia = true);
     }
 
@@ -780,16 +780,16 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           const SizedBox(height: 8),
           Text(problema, style: TextStyle(fontSize: 12, color: Paleta.error)),
         ],
-        // Algunas incidencias exigen explicacion: el backend rechaza el
-        // guardado sin ella, asi que el campo aparece solo cuando toca.
-        if (causaPrincipal?.requiereNota ?? false) ...[
+        // La nota es opcional: aparece cuando hubo una incidencia, para
+        // contar que paso. Ninguna incidencia la exige.
+        if (causaPrincipal != null) ...[
           const SizedBox(height: 12),
           TextField(
             controller: _nota,
             maxLines: 2,
             decoration: InputDecoration(
-              labelText: 'Explique que paso',
-              helperText: '"${causaPrincipal!.nombre}" exige una nota',
+              labelText: 'Nota (opcional)',
+              helperText: 'Qué pasó con "${causaPrincipal.nombre}"',
               alignLabelWithHint: true,
             ),
           ),

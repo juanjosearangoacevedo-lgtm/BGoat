@@ -13,7 +13,7 @@ import { PrioridadBadge } from "../components/PrioridadBadge";
 import { useOrdenDetalle } from "../hooks/useOrdenDetalle";
 
 export function OrdenDetallePage({ orderId, onNavigate }) {
-  const { orden, registros, jornadas, curva, lote, loading, error, progress, decidiendo, decidirEntrega } =
+  const { orden, registros, jornadas, curva, lote, loading, error, progress, recargar } =
     useOrdenDetalle(orderId);
 
   return (
@@ -66,8 +66,7 @@ export function OrdenDetallePage({ orderId, onNavigate }) {
             <OrdenAvisoEntrega
               key={`${orden.id_orden_produccion}-${orden.fecha_fin_programada}`}
               orden={orden}
-              decidiendo={decidiendo}
-              onDecidir={decidirEntrega}
+              alActualizar={recargar}
             />
 
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

@@ -4,6 +4,7 @@ import { requierePermiso } from "../middleware/auth.js";
 import { ApiError, asyncHandler } from "./http.js";
 import { consultarEnlaces, exigirSinEnlaces } from "./enlaces.js";
 import { filtrosDeListado } from "./filtros.js";
+import { consultarHistorial, historialComoError } from "./historial.js";
 
 const IDENTIFICADOR = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
@@ -40,8 +41,13 @@ function limpiarCuerpo(cuerpo = {}, campos) {
  *   GET    /:id         detalle
  *   POST   /            crear
  *   PUT    /:id         actualizar
- *   DELETE /:id         eliminar (o inactivar si el recurso usa softDelete)
- *   GET    /:id/enlaces a que esta enlazado, antes de eliminarlo (ver `lib/enlaces.js`)
+ *   DELETE /:id         eliminar: si nada lo esta usando. Sin historial se borra la
+ *                       fila; con historial se marca `eliminado_en` (ver abajo)
+ *   GET    /:id/enlaces que lo mantiene en uso y que historial tiene, antes de
+ *                       eliminarlo o inactivarlo (ver `lib/enlaces.js`)
+ *
+ * Inactivar es otra cosa: es el PUT con la columna de `softDelete` en su
+ * valor inactivo (el interruptor de estado de la pantalla).
  */
 export function crudRouter(definicion) {
   const {
@@ -66,6 +72,8 @@ export function crudRouter(definicion) {
     // Valores de la columna de `softDelete` que cuentan como "fuera de
     // servicio". Por defecto, solo el del propio `softDelete`.
     estadosInactivos = null,
+    // Como se nombra el registro en los mensajes ("este cliente").
+    sujeto = enlaces?.sujeto ?? "este registro",
   } = definicion;
 
   const router = Router();
@@ -73,13 +81,20 @@ export function crudRouter(definicion) {
   const pkSegura = columnaSegura(pk);
   const prefijo = alias ? `${alias}.` : "";
 
+  // Los recursos con `softDelete` tienen tambien `eliminado_en` (migracion
+  // `00m`): un registro eliminado que tenia historial no se borra de la tabla,
+  // pero no vuelve a salir en el listado, el detalle ni el formulario.
+  const conEliminado = Boolean(softDelete);
+  const noEliminado = (prefijoColumna = "") =>
+    conEliminado ? `${prefijoColumna}\`eliminado_en\` IS NULL` : "1 = 1";
+
   const inactivos = (estadosInactivos ?? (softDelete ? [softDelete.valor] : [])).map(comparable);
   const columnaEstado = softDelete ? columnaSegura(softDelete.columna) : null;
   /** El registro (solo su llave y su estado) o null. */
   const buscarParaBorrar = (id) =>
     queryOne(
       `SELECT ${pkSegura}${columnaEstado ? `, ${columnaEstado} AS estado_actual` : ""}
-         FROM ${tablaSegura} WHERE ${pkSegura} = ?`,
+         FROM ${tablaSegura} WHERE ${pkSegura} = ? AND ${noEliminado()}`,
       [id],
     );
   const estaInactivo = (fila) => columnaEstado !== null && inactivos.includes(comparable(fila.estado_actual));
@@ -138,6 +153,7 @@ export function crudRouter(definicion) {
           parametro: campo,
           columna: `${origenPrefijo}${columnaSegura(campo)}`,
         })),
+        fijas: conEliminado ? [noEliminado(origenPrefijo)] : [],
       });
       // `orden` viene de la definicion del recurso, nunca del cliente.
       const orderBy = orden ? `ORDER BY ${orden}` : "";
@@ -162,7 +178,7 @@ export function crudRouter(definicion) {
     requierePermiso(permiso, "VER"),
     asyncHandler(async (req, res) => {
       const fila = await queryOne(
-        `SELECT * FROM ${origen} WHERE ${origenPrefijo}${pkSegura} = ?`,
+        `SELECT * FROM ${origen} WHERE ${origenPrefijo}${pkSegura} = ? AND ${noEliminado(origenPrefijo)}`,
         [req.params.id],
       );
       if (!fila) throw ApiError.notFound();
@@ -181,12 +197,19 @@ export function crudRouter(definicion) {
       const existente = await buscarParaBorrar(req.params.id);
       if (!existente) throw ApiError.notFound();
 
-      const resultado = await consultarEnlaces(enlaces, req.params.id);
+      const [resultado, historial] = await Promise.all([
+        consultarEnlaces(enlaces, req.params.id),
+        consultarHistorial(tabla, req.params.id),
+      ]);
+      const yaInactivo = estaInactivo(existente);
       res.json({
         ...resultado,
-        // Sin softDelete, DELETE borra la fila de verdad; con el, la inactiva.
-        borra: !softDelete,
-        yaInactivo: estaInactivo(existente),
+        historial,
+        // Si nada lo usa, se puede eliminar. `borra` dice si se va la fila
+        // (sin historial) o si se marca eliminado y su historia se queda.
+        puedeEliminar: !resultado.bloqueado,
+        borra: !resultado.bloqueado && historial.total === 0,
+        yaInactivo,
       });
     }),
   );
@@ -256,6 +279,15 @@ export function crudRouter(definicion) {
   );
 
   // --- Eliminar --------------------------------------------------------
+  // Se puede eliminar todo lo que NADA este usando ahora (un lote en
+  // produccion, un modulo con la jornada abierta, una talla del desglose de
+  // un lote activo...): esas son las validaciones (`lib/enlaces.js`). Pasadas:
+  //   - sin historial: se borra la fila;
+  //   - con historial (lotes viejos, registros de produccion): la fila no se
+  //     puede borrar sin romper esos reportes, asi que se marca `eliminado_en`
+  //     y se deja inactiva. Desaparece de todas las pantallas; los reportes
+  //     viejos siguen mostrando su nombre.
+  // Inactivar es otra cosa: el registro sigue en su listado y se reactiva.
   router.delete(
     "/:id",
     requierePermiso(permiso, "ELIMINAR"),
@@ -263,24 +295,23 @@ export function crudRouter(definicion) {
       const existente = await buscarParaBorrar(req.params.id);
       if (!existente) throw ApiError.notFound();
 
-      // Un registro que ya esta fuera de servicio no se vuelve a juzgar:
-      // eliminarlo de nuevo no cambia nada.
-      if (enlaces && !estaInactivo(existente)) {
-        await exigirSinEnlaces(enlaces, req.params.id, { accion: "eliminar" });
-      }
+      if (enlaces) await exigirSinEnlaces(enlaces, req.params.id, { accion: "eliminar" });
 
-      if (softDelete) {
-        // Regla de negocio del alcance: no se borran registros con historia,
-        // se inactivan para conservar la trazabilidad.
+      const historial = await consultarHistorial(tabla, req.params.id);
+      if (historial.total > 0 && conEliminado) {
         await execute(
-          `UPDATE ${tablaSegura} SET ${columnaSegura(softDelete.columna)} = ? WHERE ${pkSegura} = ?`,
+          `UPDATE ${tablaSegura}
+              SET ${columnaSegura(softDelete.columna)} = ?, \`eliminado_en\` = NOW()
+            WHERE ${pkSegura} = ?`,
           [softDelete.valor, req.params.id],
         );
-        return res.json({ inactivado: true, [pk]: Number(req.params.id) });
+        return res.json({ eliminado: true, conservaHistorial: true, [pk]: req.params.id });
       }
+      // Un recurso sin `softDelete` con historial: la base no deja borrarlo.
+      if (historial.total > 0) throw historialComoError(historial, { sujeto, puedeInactivar: false });
 
       await execute(`DELETE FROM ${tablaSegura} WHERE ${pkSegura} = ?`, [req.params.id]);
-      return res.status(204).send();
+      return res.json({ eliminado: true, conservaHistorial: false, [pk]: req.params.id });
     }),
   );
 

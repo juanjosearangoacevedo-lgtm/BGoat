@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import { test } from "node:test";
-import { pathToFileURL } from "node:url";
 import {
   TIPOS_DOCUMENTO,
   digitoVerificacionNit,
@@ -102,7 +101,9 @@ test("la pantalla y el backend aplican exactamente la misma regla", async (t) =>
     t.skip("no esta la carpeta del frontend (por ejemplo, dentro de la imagen del backend)");
     return;
   }
-  const pantalla = await import(pathToFileURL(ruta.pathname.replace(/^\/([A-Za-z]:)/, "$1")).href);
+  // `ruta` ya es una URL file:; pasarla por pathToFileURL otra vez codificaba
+  // dos veces los espacios ("Juan%2520Jose") y el import no la encontraba.
+  const pantalla = await import(ruta.href);
 
   assert.deepEqual(pantalla.TIPOS_DOCUMENTO, TIPOS_DOCUMENTO);
   const casos = [...aceptados, ...rechazados.map(([tipo, numero]) => [tipo, numero]), ["CC", ""], ["NIT", "900.123.456-8"]];
@@ -133,14 +134,16 @@ test("el correo se valida como en la pantalla", () => {
   assert.match(validarCorreo(`${"a".repeat(120)}@empresa.com`), /máximo 120/);
 });
 
-test("el telefono admite digitos y separadores, entre 7 y 15", () => {
-  assert.equal(validarTelefono("300 000 0000"), "");
-  assert.equal(validarTelefono("+57 (601) 234-5678"), "");
+test("el telefono solo admite digitos, entre 7 y 10", () => {
+  assert.equal(validarTelefono("3001234567"), "");
+  assert.equal(validarTelefono("6012345678"), "");
+  assert.equal(validarTelefono("2345678"), "");
   assert.equal(validarTelefono(""), "");
   assert.match(validarTelefono("30012ABC45"), /no puede contener letras/);
-  assert.match(validarTelefono("300#000#0000"), /caracteres no permitidos/);
+  assert.match(validarTelefono("300 000 0000"), /solo admite números/);
+  assert.match(validarTelefono("+573001234567"), /solo admite números/);
   assert.match(validarTelefono("123456"), /al menos 7 dígitos/);
-  assert.match(validarTelefono("1234567890123456"), /máximo 15 dígitos/);
+  assert.match(validarTelefono("30012345678"), /máximo 10 dígitos/);
 });
 
 // --- prepararIdentidad -------------------------------------------------

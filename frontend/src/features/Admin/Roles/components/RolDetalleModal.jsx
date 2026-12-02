@@ -11,11 +11,13 @@ import { accionLabels } from "@/shared/hooks/usePermisosCatalogo";
  */
 function PermisosPorModulo({ permisos = [] }) {
   const grupos = useMemo(() => {
+    // Agrupa por el nombre que ve el usuario ("Operarias", no "Operarios"),
+    // que lo manda el backend (`lib/permisos.js`).
     const porModulo = new Map();
     permisos.forEach((permiso) => {
-      const modulo = permiso.modulo || "General";
+      const modulo = permiso.nombre_modulo || permiso.modulo || "General";
       if (!porModulo.has(modulo)) porModulo.set(modulo, []);
-      porModulo.get(modulo).push(accionLabels[permiso.accion] || permiso.accion);
+      porModulo.get(modulo).push(permiso.nombre_accion || accionLabels[permiso.accion] || permiso.accion);
     });
     return Array.from(porModulo.entries()).sort((a, b) => a[0].localeCompare(b[0], "es"));
   }, [permisos]);

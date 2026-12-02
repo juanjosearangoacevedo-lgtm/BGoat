@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
-import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import { apiClient } from "@/shared/services/apiClient";
 import { buildPath, endpoints } from "@/shared/services/endpoints";
 
@@ -19,8 +18,9 @@ export function useOrdenDetalle(orderId) {
   const [lote, setLote] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Sube cuando algo de la pantalla cambia la orden (ej. llenar la
+  // eficiencia esperada): vuelve a pedir el detalle con la entrega nueva.
   const [version, setVersion] = useState(0);
-  const [decidiendo, setDecidiendo] = useState(false);
 
   useEffect(() => {
     if (!orderId) {
@@ -60,29 +60,6 @@ export function useOrdenDetalle(orderId) {
     };
   }, [orderId, version]);
 
-  /**
-   * La decision de German sobre la entrega cuando cambiaron las personas:
-   * "ajustar" (con la nueva eficiencia esperada) o "dejar".
-   */
-  const decidirEntrega = useCallback(
-    async (accion, eficienciaEsperada) => {
-      setDecidiendo(true);
-      try {
-        await apiClient.post(buildPath(endpoints.entregaOrden, { id: orderId }), {
-          accion,
-          eficiencia_esperada: eficienciaEsperada,
-        });
-        toast.success(accion === "ajustar" ? "Entrega recalculada" : "Se deja la entrega como está");
-        setVersion((previa) => previa + 1);
-      } catch (problema) {
-        toast.error(problema.message);
-      } finally {
-        setDecidiendo(false);
-      }
-    },
-    [orderId],
-  );
-
   const progress = orden ? Math.min(Math.round(Number(orden.porcentaje_avance || 0)), 100) : 0;
 
   return {
@@ -95,7 +72,6 @@ export function useOrdenDetalle(orderId) {
     loading,
     error,
     progress,
-    decidiendo,
-    decidirEntrega,
+    recargar: () => setVersion((previa) => previa + 1),
   };
 }

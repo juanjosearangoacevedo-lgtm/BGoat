@@ -44,7 +44,6 @@ export const endpoints = {
   ordenes: "/ordenes-produccion",
   prioridadEstimada: "/ordenes-produccion/prioridad-estimada", // ?id_lote= : el puesto que tendria una orden nueva
   curvaOrden: "/ordenes-produccion/:id/curva",
-  entregaOrden: "/ordenes-produccion/:id/entrega", // German decide: ajustar o dejar la entrega
   diasNoLaborales: "/dias-no-laborales", // tabla dias_no_laborales: festivos y cierres
 
   // --- Catalogos de consulta -------------------------------------------

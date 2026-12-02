@@ -286,7 +286,6 @@ export function CapturaCeldaModal({
   const validacion = validarCaptura({
     valores,
     bajoUmbral: calculo?.bajoUmbral,
-    causaPrincipal,
     problemaParadas: calculo?.problemaParadas,
   });
 
@@ -424,12 +423,12 @@ export function CapturaCeldaModal({
             </p>
           )}
 
-          {/* La nota solo aparece si la causa con mas minutos la exige. */}
-          {(causaPrincipal?.requiere_nota || valores.nota) && (
+          {/* La nota es opcional: aparece cuando hubo una incidencia, para contar que paso. */}
+          {(causaPrincipal || valores.nota) && (
             <div className="rounded-2xl border border-dorado/30 bg-dorado/5 p-4">
               <p className="mb-2 flex items-center gap-2 text-sm font-medium text-dorado-texto">
                 <AlertTriangle className="h-4 w-4 flex-shrink-0" />
-                {causaPrincipal ? `${causaPrincipal.nombre}: explica que paso` : "Explica que paso"}
+                {causaPrincipal ? `${causaPrincipal.nombre}: nota (opcional)` : "Nota (opcional)"}
               </p>
               <input
                 value={valores.nota || ""}

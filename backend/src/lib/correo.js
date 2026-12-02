@@ -2,8 +2,8 @@ import nodemailer from "nodemailer";
 import { env } from "../config/env.js";
 
 /**
- * Envio de correos del sistema (por ahora, solo la recuperacion de
- * contrasena).
+ * Envio de correos del sistema: recuperacion de contrasena, solicitud de
+ * acceso recibida (registro publico) y cuenta activada (HU-015).
  *
  * Se configura con SMTP_* en `.env`. Sin usuario y clave no se envia nada:
  * `enviarCorreo` devuelve false y quien llama decide que hacer (en
@@ -110,4 +110,79 @@ export function correoRecuperacion({ nombre, enlace }) {
         <p style="font-size:13px;color:#5C6B64">El enlace vence en 1 hora. Si no fuiste tú, ignora este correo: tu contraseña sigue igual.</p>
       </div>`,
   };
+}
+
+/**
+ * Plantilla comun de los avisos: un titulo, unos parrafos y, si hay, un boton.
+ * `parrafos` es texto plano: aqui se escapa.
+ */
+function plantillaAviso({ titulo, saludo, parrafos, boton = null }) {
+  const html = `
+      <div style="font-family:Arial,sans-serif;max-width:480px;margin:auto;color:#12201B">
+        <h2 style="color:#0F4C3F;margin-bottom:8px">${escapar(titulo)}</h2>
+        <p>${escapar(saludo)}</p>
+        ${parrafos.map((parrafo) => `<p>${escapar(parrafo)}</p>`).join("\n        ")}
+        ${
+          boton
+            ? `<p style="margin:24px 0">
+          <a href="${boton.enlace}"
+             style="background:#D08E10;color:#fff;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:bold">
+            ${escapar(boton.texto)}
+          </a>
+        </p>`
+            : ""
+        }
+      </div>`;
+  const texto = [saludo, "", ...parrafos, ...(boton ? ["", `${boton.texto}: ${boton.enlace}`] : [])].join("\n");
+  return { texto, html };
+}
+
+/** Al registrarse desde la pagina publica: la cuenta nace inactiva hasta que la aprueben. */
+export function correoRegistroRecibido({ nombre }) {
+  return {
+    asunto: "Recibimos tu solicitud de acceso a BGoat",
+    ...plantillaAviso({
+      titulo: "Solicitud recibida",
+      saludo: nombre ? `Hola ${nombre},` : "Hola,",
+      parrafos: [
+        "Tu cuenta en BGoat quedó creada, pero todavía no puedes ingresar.",
+        "Un administrador debe aprobarla y asignarte tu rol. Te avisaremos por este medio cuando esté activa.",
+      ],
+    }),
+  };
+}
+
+/** Cuando un administrador activa la cuenta (HU-015): ya puede iniciar sesion. */
+export function correoCuentaActivada({ nombre, rol, enlace }) {
+  return {
+    asunto: "Tu cuenta de BGoat está activa",
+    ...plantillaAviso({
+      titulo: "Tu cuenta está activa",
+      saludo: nombre ? `Hola ${nombre},` : "Hola,",
+      parrafos: [
+        `Un administrador aprobó tu acceso a BGoat${rol ? ` con el rol ${rol}` : ""}.`,
+        "Ya puedes iniciar sesión con tu correo y la contraseña que elegiste al registrarte.",
+      ],
+      boton: { texto: "Iniciar sesión", enlace },
+    }),
+  };
+}
+
+/**
+ * Envia un aviso sin hacer fallar la operacion que lo dispara (la cuenta ya se
+ * creo o se activo). Devuelve "enviado", "sin_configurar" o "fallo"; el
+ * motivo de un fallo va a la consola del backend, no a la pantalla.
+ */
+export async function avisarPorCorreo({ para, correo }) {
+  try {
+    const enviado = await enviarCorreo({ para, ...correo });
+    if (!enviado) {
+      console.log(`[BGoat] Sin correo configurado (SMTP_USER/SMTP_PASS): no se envió "${correo.asunto}" a ${para}.`);
+      return "sin_configurar";
+    }
+    return "enviado";
+  } catch (error) {
+    console.error(`[BGoat] No se pudo enviar "${correo.asunto}" a ${para}: ${describirErrorCorreo(error)}`);
+    return "fallo";
+  }
 }

@@ -104,6 +104,8 @@ CREATE TABLE IF NOT EXISTS `clientes` (
   `municipio` VARCHAR(80) DEFAULT NULL,
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
   `fecha_creacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_cliente`),
   UNIQUE INDEX `uq_clientes_nombre` (`nombre`),
   INDEX `idx_clientes_documento` (`numero_documento`)
@@ -139,6 +141,8 @@ CREATE TABLE IF NOT EXISTS `modulos` (
   `orden_visual` SMALLINT NOT NULL DEFAULT '1',
   `estado` ENUM('ACTIVO', 'INACTIVO', 'MANTENIMIENTO') NOT NULL DEFAULT 'ACTIVO',
   `observaciones` VARCHAR(500) DEFAULT NULL,
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_modulo`),
   UNIQUE INDEX `uq_modulos_codigo` (`codigo`),
   CONSTRAINT `chk_modulos_umbral` CHECK (`umbral_cumplimiento` BETWEEN 0 AND 100)
@@ -170,6 +174,8 @@ CREATE TABLE IF NOT EXISTS `roles` (
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
   `fecha_creacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `fecha_actualizacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_rol`),
   UNIQUE INDEX `uq_roles_nombre` (`nombre`)
 ) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8mb4;
@@ -185,6 +191,8 @@ CREATE TABLE IF NOT EXISTS `tallas` (
   `nombre` VARCHAR(20) NOT NULL,
   `orden_visual` SMALLINT NOT NULL DEFAULT '1',
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_talla`),
   UNIQUE INDEX `uq_tallas_nombre` (`nombre`)
 ) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8mb4;
@@ -194,6 +202,8 @@ CREATE TABLE IF NOT EXISTS `colores` (
   `nombre` VARCHAR(50) NOT NULL,
   `codigo_hex` CHAR(7) DEFAULT NULL,
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_color`),
   UNIQUE INDEX `uq_colores_nombre` (`nombre`)
 ) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8mb4;
@@ -203,6 +213,8 @@ CREATE TABLE IF NOT EXISTS `tipos_prenda` (
   `nombre` VARCHAR(80) NOT NULL,
   `descripcion` VARCHAR(255) DEFAULT NULL,
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_tipo_prenda`),
   UNIQUE INDEX `uq_tipos_prenda_nombre` (`nombre`)
 ) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8mb4;
@@ -227,6 +239,8 @@ CREATE TABLE IF NOT EXISTS `responsables` (
   `id_responsable` BIGINT NOT NULL AUTO_INCREMENT,
   `nombre` VARCHAR(80) NOT NULL,
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_responsable`),
   UNIQUE INDEX `uq_responsables_nombre` (`nombre`)
 ) ENGINE = InnoDB DEFAULT CHARACTER SET = utf8mb4;
@@ -240,6 +254,8 @@ CREATE TABLE IF NOT EXISTS `causas_desviacion` (
   `requiere_nota` TINYINT(1) NOT NULL DEFAULT '0',
   `orden_visual` SMALLINT NOT NULL DEFAULT '1',
   `estado` ENUM('ACTIVO', 'INACTIVO') NOT NULL DEFAULT 'ACTIVO',
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_causa`),
   UNIQUE INDEX `uq_causas_codigo` (`codigo`),
   INDEX `fk_causa_responsable` (`id_responsable`),
@@ -389,6 +405,8 @@ CREATE TABLE IF NOT EXISTS `lotes` (
   `estado` ENUM('PENDIENTE', 'EN_PROCESO', 'FINALIZADO') NOT NULL DEFAULT 'PENDIENTE',
   `activo` TINYINT(1) NOT NULL DEFAULT 1,
   `fecha_creacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_lote`),
   UNIQUE INDEX `uq_lotes_codigo` (`codigo_lote`),
   -- MySQL admite varios NULL en un indice unico: el folio no se repite,
@@ -482,6 +500,8 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `ultimo_acceso` DATETIME DEFAULT NULL,
   `fecha_creacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `fecha_actualizacion` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_usuario`),
   UNIQUE INDEX `uq_usuarios_documento` (`tipo_documento`, `numero_documento`),
   UNIQUE INDEX `uq_usuarios_correo` (`correo`),
@@ -514,6 +534,8 @@ CREATE TABLE IF NOT EXISTS `operarios` (
   `fecha_ingreso` DATE NOT NULL,
   `cargo` ENUM('OPERARIO', 'MECANICO', 'OTRO') NOT NULL DEFAULT 'OPERARIO',
   `estado` ENUM('ACTIVO', 'INACTIVO', 'RETIRADO') NOT NULL DEFAULT 'ACTIVO',
+  -- Eliminado con historial: no sale en ninguna pantalla (migracion `00m`).
+  `eliminado_en` DATETIME DEFAULT NULL,
   PRIMARY KEY (`id_operario`),
   UNIQUE INDEX `uq_operarios_codigo` (`codigo_operario`),
   UNIQUE INDEX `uq_operarios_documento` (`tipo_documento`, `numero_documento`),

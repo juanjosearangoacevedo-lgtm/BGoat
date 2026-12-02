@@ -12,8 +12,10 @@ import { TIPOS_DOCUMENTO, limpiarFormato, validarDocumento } from "./documentos.
  */
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
 const LARGO_MAXIMO_CORREO = 120;
-const TELEFONO_PERMITIDO = /^[\d\s()+-]+$/;
-const DIGITOS_TELEFONO = { min: 7, max: 15 };
+// Solo digitos, de 7 a 10: los celulares y fijos de Colombia tienen 10
+// (los fijos con su indicativo 60X); 7 cubre fijos viejos sin indicativo.
+const SOLO_DIGITOS = /^\d+$/;
+const DIGITOS_TELEFONO = { min: 7, max: 10 };
 
 /** Mensaje de lo que esta mal en el correo, o "" si esta bien o vacio. */
 export function validarCorreo(valor) {
@@ -30,9 +32,9 @@ export function validarTelefono(valor) {
   const texto = valor === undefined || valor === null ? "" : String(valor).trim();
   if (texto === "") return "";
   if (/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(texto)) return "El teléfono no puede contener letras";
-  if (!TELEFONO_PERMITIDO.test(texto)) return "El teléfono tiene caracteres no permitidos";
+  if (!SOLO_DIGITOS.test(texto)) return "El teléfono solo admite números, sin espacios ni signos";
 
-  const digitos = texto.replace(/\D/g, "").length;
+  const digitos = texto.length;
   if (digitos < DIGITOS_TELEFONO.min) return `El teléfono requiere al menos ${DIGITOS_TELEFONO.min} dígitos`;
   if (digitos > DIGITOS_TELEFONO.max) return `El teléfono admite máximo ${DIGITOS_TELEFONO.max} dígitos`;
   return "";

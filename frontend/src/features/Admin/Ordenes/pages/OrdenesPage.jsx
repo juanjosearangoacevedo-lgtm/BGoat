@@ -118,6 +118,8 @@ export function OrdenesPage({ onNavigate }) {
               opciones={[MODOS.TABLA, MODOS.LISTA]}
             />
             <ExportMenu
+              permiso="Ordenes"
+              titulo="Órdenes de producción"
               columnas={columnas}
               filtrados={lista.filtrados}
               todos={ordenes.items}

@@ -100,7 +100,7 @@ export function ClienteFormModal({
         <FormField
           label="Teléfono"
           type="tel"
-          placeholder="300 000 0000"
+          placeholder="3000000000"
           value={form.telefono ?? ""}
           error={errors.telefono}
           onChange={(valor) => onChange("telefono", valor)}

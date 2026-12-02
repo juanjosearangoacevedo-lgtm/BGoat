@@ -221,4 +221,34 @@ void main() {
       expect(registro.eficiencia, 92.3);
     });
   });
+
+  group('LoteModel.fromJson', () {
+    // Un lote se produce en una sola orden: el formulario de orden solo ofrece
+    // los que no tienen ninguna (el backend lo exige igual).
+    Map<String, dynamic> lote({String? orden, String estado = 'PENDIENTE', int activo = 1}) => {
+          'id_lote': 6,
+          'codigo_lote': 'LT-2026-0001',
+          'id_cliente': 1,
+          'estado': estado,
+          'activo': activo,
+          'numero_orden': orden,
+        };
+
+    test('un lote sin orden, activo y sin terminar se puede asignar', () {
+      final modelo = LoteModel.fromJson(lote());
+      expect(modelo.numeroOrden, isNull);
+      expect(modelo.asignableAOrden, isTrue);
+    });
+
+    test('un lote que ya tiene orden no se vuelve a ofrecer', () {
+      final modelo = LoteModel.fromJson(lote(orden: 'OP-2026-0005', estado: 'EN_PROCESO'));
+      expect(modelo.numeroOrden, 'OP-2026-0005');
+      expect(modelo.asignableAOrden, isFalse);
+    });
+
+    test('un lote inactivo o finalizado tampoco', () {
+      expect(LoteModel.fromJson(lote(activo: 0)).asignableAOrden, isFalse);
+      expect(LoteModel.fromJson(lote(estado: 'FINALIZADO')).asignableAOrden, isFalse);
+    });
+  });
 }

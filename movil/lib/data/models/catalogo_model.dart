@@ -38,7 +38,6 @@ class CausaModel extends CausaEntity {
     required super.nombre,
     required super.tipo,
     super.responsable,
-    required super.requiereNota,
   });
 
   factory CausaModel.fromJson(Map<String, dynamic> json) => CausaModel(
@@ -50,8 +49,6 @@ class CausaModel extends CausaEntity {
         nombre: aTexto(json['nombre'] ?? json['descripcion'] ?? json['codigo']),
         tipo: aTexto(json['tipo'], 'INTERNA'),
         responsable: aTextoNulo(json['responsable']),
-        // MySQL guarda los TINYINT(1) como 0 y 1, no como true y false.
-        requiereNota: aBool(json['requiere_nota']),
       );
 }
 

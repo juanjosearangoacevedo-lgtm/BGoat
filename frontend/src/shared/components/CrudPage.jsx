@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Check, Plus } from "lucide-react";
 import { Button } from "./button";
-import { ConfirmDialog } from "./ConfirmDialog";
+import { EstadoDialog } from "./EstadoDialog";
 import { DataList } from "./DataList";
 import { DataTable } from "./DataTable";
 import { DetailModal } from "./DetailModal";
@@ -60,6 +60,8 @@ export function CrudPage({
   entidad = null,
   ayudaCrear = null,
   recurso,
+  // Modulo de la tabla `permisos` que protege el recurso: decide si aparece "Exportar".
+  permiso,
   idField,
   columnas = [],
   campos = [],
@@ -181,7 +183,6 @@ export function CrudPage({
   };
 
   const estadoObjetivo = crud.estadoTarget;
-  const activandoObjetivo = estadoObjetivo && !esActivo(estadoObjetivo);
 
   const vacio = {
     icon: emptyIcon,
@@ -259,6 +260,8 @@ export function CrudPage({
               <ViewToggle modo={vista.modo} onChange={vista.setModo} opciones={vistas} />
             )}
             <ExportMenu
+              permiso={permiso}
+              titulo={titulo}
               columnas={columnasConAcciones}
               filtrados={listaAdmin.filtrados}
               todos={crud.items}
@@ -409,16 +412,11 @@ export function CrudPage({
         }
       />
 
-      <ConfirmDialog
-        open={Boolean(estadoObjetivo)}
-        tono={activandoObjetivo ? "exito" : "advertencia"}
-        title={activandoObjetivo ? "¿Activar registro?" : "¿Desactivar registro?"}
-        description={
-          activandoObjetivo
-            ? `${nombreRegistro(estadoObjetivo)} volverá a estar disponible en los listados y formularios.`
-            : `${nombreRegistro(estadoObjetivo)} dejará de aparecer en los formularios, pero conserva su historia.`
-        }
-        confirmLabel={activandoObjetivo ? "Activar" : "Desactivar"}
+      <EstadoDialog
+        objetivo={estadoObjetivo}
+        activo={Boolean(estadoObjetivo) && esActivo(estadoObjetivo)}
+        entidad={entidad ?? titulo.toLowerCase()}
+        nombre={estadoObjetivo ? nombreRegistro(estadoObjetivo) : ""}
         loading={crud.procesando}
         onCancel={() => crud.setEstadoTarget(null)}
         onConfirm={() => crud.cambiarEstado(estadoObjetivo)}

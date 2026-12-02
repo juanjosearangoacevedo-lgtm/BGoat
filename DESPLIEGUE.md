@@ -80,7 +80,7 @@ ssh bitemo 'cd /opt/bgoat && ./backup.sh'
 ```
 
 ```bash
-ssh bitemo 'set -e; cd /opt/bgoat && set -a && . ./.env && set +a && export MYSQL_PWD="$DB_ROOT_PASSWORD" && for f in 00_migracion_flujo_jornada 00b_migracion_modulos_calculados 00c_migracion_ordenes_libres 00d_migracion_lote_fechas_muertas 00e_migracion_lote_valor_maquila 00f_migracion_lote_campos_muertos 00g_migracion_estados_tres 00h_migracion_prioridad_consecutivo 00i_migracion_eficiencia_y_festivos 00j_migracion_lote_mayusculas 00k_migracion_correcciones_octubre 00l_migracion_cliente_ubicacion 01_schema_bgoat 02_seed_bgoat; do echo "==> $f"; docker compose exec -T -e MYSQL_PWD db mysql -u root bgoat < database/$f.sql; done'
+ssh bitemo 'set -e; cd /opt/bgoat && set -a && . ./.env && set +a && export MYSQL_PWD="$DB_ROOT_PASSWORD" && for f in 00_migracion_flujo_jornada 00b_migracion_modulos_calculados 00c_migracion_ordenes_libres 00d_migracion_lote_fechas_muertas 00e_migracion_lote_valor_maquila 00f_migracion_lote_campos_muertos 00g_migracion_estados_tres 00h_migracion_prioridad_consecutivo 00i_migracion_eficiencia_y_festivos 00j_migracion_lote_mayusculas 00k_migracion_correcciones_octubre 00l_migracion_cliente_ubicacion 00m_migracion_eliminado_en 01_schema_bgoat 02_seed_bgoat; do echo "==> $f"; docker compose exec -T -e MYSQL_PWD db mysql -u root bgoat < database/$f.sql; done'
 ```
 
 Los catorce en ese orden (el mismo de `backend/scripts/setup-db.js`): las
@@ -93,9 +93,9 @@ la siguiente y la base queda a medio camino. No meter la salida de `mysql` en
 una tuberia (`| grep`), porque eso tapa el codigo de error.
 
 **Antes de migrar produccion, probar en local con sus datos.** Bajar el ultimo
-respaldo, cargarlo en una base aparte y correr los cinco archivos contra ella.
-Ojo: `00` y `01` traen `USE bgoat;`, asi que hay que cambiarlo, o se aplican
-sobre la base de desarrollo:
+respaldo, cargarlo en una base aparte y correr los mismos trece archivos contra
+ella. Ojo: `00` y `01` traen `USE bgoat;`, asi que hay que cambiarlo, o se
+aplican sobre la base de desarrollo:
 
 ```bash
 sed -e 's/^USE `bgoat`;/USE `bgoat_prod_prueba`;/' -e '/^CREATE DATABASE IF NOT EXISTS `bgoat`/d' database/00_migracion_flujo_jornada.sql | mysql -u root -p bgoat_prod_prueba
@@ -189,3 +189,12 @@ hay que regenerar las claves y recrear el volumen.
    sale mal, no la perdida del VPS. Falta subirlos a un destino externo
    (Backblaze B2 con `rclone`, por ejemplo); `backup.sh` deja ese comando
    comentado al final. Bitemo tiene exactamente el mismo pendiente.
+3. **Correo de recuperacion de contrasena.** El backend ya envia el enlace por
+   correo cuando tiene `SMTP_USER`, `SMTP_PASS` y `APP_URL` (ver
+   `backend/.env.example`), pero `docker-compose.yml` no le pasa esas variables
+   al servicio `backend`. Mientras no se agreguen ahi y al `.env` del servidor,
+   en produccion el enlace solo queda en los logs del backend
+   (`docker compose logs backend`).
+
+La arquitectura del despliegue y el resto de la documentacion del sistema
+estan en [`docs/`](docs/README.md).

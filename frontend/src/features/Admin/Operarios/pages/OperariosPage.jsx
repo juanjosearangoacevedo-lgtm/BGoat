@@ -21,6 +21,7 @@ export function OperariosPage() {
       ayudaCrear="El código (OP-001, OP-002…) lo asigna el sistema al guardar."
       subtitulo="Personal de planta"
       recurso={endpoints.operarios}
+      permiso="Operarios"
       idField="id_operario"
       etiquetaNuevo="Nuevo operario"
       busquedaPlaceholder="Buscar por código, nombre o documento..."
@@ -100,7 +101,7 @@ export function OperariosPage() {
         { name: "nombres", label: "Nombres", required: true, minLength: 2, maxLength: 60 },
         { name: "apellidos", label: "Apellidos", required: true, minLength: 2, maxLength: 60 },
         { name: "correo", label: "Correo", type: "email", placeholder: "operario@empresa.com" },
-        { name: "telefono", label: "Teléfono", type: "tel", placeholder: "300 000 0000" },
+        { name: "telefono", label: "Teléfono", type: "tel", placeholder: "3000000000" },
         { name: "cargo", label: "Cargo", options: cargos, required: true },
         { name: "fecha_ingreso", label: "Fecha de ingreso", type: "date", required: true },
         {

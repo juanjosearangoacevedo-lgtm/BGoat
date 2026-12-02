@@ -1,4 +1,4 @@
-import { reglas } from "@/shared/validations";
+import { reglas, LIMITES_TELEFONO } from "@/shared/validations";
 
 /**
  * Reglas de los formularios de acceso -> tabla `usuarios`.
@@ -12,7 +12,7 @@ import { reglas } from "@/shared/validations";
 export const authLimites = {
   nombres: { min: 2, max: 60 },
   apellidos: { min: 2, max: 60 },
-  telefono: { min: 7, max: 15 },
+  telefono: LIMITES_TELEFONO,
 };
 
 export const authTiposDocumento = ["CC", "CE", "TI", "PASAPORTE", "OTRO"];

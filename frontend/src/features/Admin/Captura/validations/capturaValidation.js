@@ -45,24 +45,6 @@ export const capturaEsquema = {
 };
 
 /**
- * Reglas que dependen de la causa que quedo con mas minutos cargados.
- * `causaPrincipal` es ese registro del catalogo (o null si todavia no se
- * cargo ninguna), calculado igual que lo hace el backend.
- */
-export function crearCapturaEsquema({ causaPrincipal = null } = {}) {
-  return {
-    ...capturaEsquema,
-    nota: [
-      ...capturaEsquema.nota,
-      reglas.requeridoSi(
-        () => Boolean(causaPrincipal?.requiere_nota),
-        "Esa causa necesita que escribas una nota",
-      ),
-    ],
-  };
-}
-
-/**
  * Devuelve `{ errores, mensaje }`: los errores por campo y el aviso que la
  * rejilla muestra bajo el boton de guardar.
  *
@@ -74,8 +56,8 @@ export function crearCapturaEsquema({ causaPrincipal = null } = {}) {
  * El backend valida las dos igual; esto es para que la digitadora lo
  * vea antes de guardar.
  */
-export function validarCaptura({ valores, bajoUmbral, causaPrincipal, problemaParadas = "" }) {
-  const errores = validarFormulario(valores, crearCapturaEsquema({ causaPrincipal }));
+export function validarCaptura({ valores, bajoUmbral, problemaParadas = "" }) {
+  const errores = validarFormulario(valores, capturaEsquema);
 
   const hayParadas = (valores.paradas ?? []).some((parada) => minutosDeParada(parada) > 0);
 

@@ -18,19 +18,50 @@ import { ApiError } from "./http.js";
  *
  *   - ENTREGA: desde ese inicio se aplica la formula del documento de
  *     German (minutos del dia x personas / SAM x eficiencia esperada =
- *     prendas del dia, dia por dia, sin domingos ni festivos), con las
- *     personas declaradas en esa primera jornada. La fecha queda FIJA:
- *     es el compromiso con el cliente. Si despues hay incidencias, el
- *     atraso se mide aparte (`dias_atraso` de `vw_avance_orden`).
+ *     prendas del dia, dia por dia, sin domingos ni festivos).
  *
- *   - AJUSTE: si en una jornada posterior cambian las personas, el panel
- *     le avisa a German, y solo si el decide ajustar la eficiencia
- *     esperada la entrega se recalcula -desde el mismo inicio, con las
- *     personas nuevas- y vuelve a quedar fija (`ajustarEntrega`).
+ *   - OPERARIAS: la entrega depende de cuantas operarias hay. Cada dia ya
+ *     trabajado cuenta con las que se declararon en su jornada, y los dias
+ *     que faltan con las de la ultima jornada. Si en una jornada cambian
+ *     las operarias, la entrega se recalcula sola (revision del instructor,
+ *     noviembre de 2026: antes quedaba fija con las de la primera jornada y
+ *     solo se movia si German ajustaba la eficiencia). El atraso frente a lo
+ *     real se sigue midiendo aparte (`dias_atraso` de `vw_avance_orden`).
  *
- *   - Sin eficiencia esperada (o sin SAM) no hay entrega: la orden queda
- *     marcada y la fecha se calcula apenas German la llene.
+ *   - EFICIENCIA: si German cambia la eficiencia esperada de una orden que
+ *     ya arranco, la entrega se recalcula con la nueva (`ajustarEntrega`).
+ *
+ *   - EFICIENCIA OBLIGATORIA (noviembre de 2026): sin eficiencia esperada
+ *     la formula da cero y no hay entrega. Antes era opcional y en la
+ *     practica nadie la llenaba, asi que ninguna orden tenia fecha. Ahora
+ *     se pide al crear la orden y no se puede borrar despues
+ *     (`validarEficienciaEsperada`). Las ordenes viejas que quedaron sin
+ *     ella muestran el aviso con el campo para llenarla en el detalle.
+ *
+ *   - Sin SAM en el lote tampoco hay entrega: se avisa igual.
  */
+
+/** Limites de la eficiencia esperada (%), los mismos del CHECK de la base. */
+export const EFICIENCIA_ESPERADA = { min: 1, max: 100 };
+
+/**
+ * La eficiencia esperada como numero valido, o un error para la persona.
+ * Es obligatoria: sin ella la formula de German no da fecha de entrega.
+ */
+export function validarEficienciaEsperada(valor) {
+  if (valor === undefined || valor === null || String(valor).trim() === "") {
+    throw ApiError.badRequest(
+      "La eficiencia esperada es obligatoria: sin ella no se puede calcular la fecha de entrega",
+    );
+  }
+  const eficiencia = Number(String(valor).replace(",", "."));
+  if (!(eficiencia >= EFICIENCIA_ESPERADA.min && eficiencia <= EFICIENCIA_ESPERADA.max)) {
+    throw ApiError.badRequest(
+      `La eficiencia esperada debe estar entre ${EFICIENCIA_ESPERADA.min} y ${EFICIENCIA_ESPERADA.max} %`,
+    );
+  }
+  return eficiencia;
+}
 
 const TOPE_DIAS = 3650; // 10 anios: evita un bucle infinito si algo viene en cero.
 
@@ -63,17 +94,47 @@ async function cargarCalendario() {
 }
 
 /**
- * La formula de German: el dia en que quedan hechas `cantidad` prendas
- * arrancando el dia `inicio`. Null si con esos datos no termina nunca.
+ * Cuantas operarias cuentan para cada dia, a partir de las jornadas de la
+ * orden (`[{ fecha, cantidad_operarias }]`, en cualquier orden).
+ *
+ * Un dia con jornada cuenta con las suyas. Un dia sin jornada (por ejemplo
+ * uno que todavia no llega) cuenta con las de la jornada anterior mas
+ * cercana: es la gente disponible hasta que una jornada diga otra cosa.
  */
-function fechaDeEntrega({ inicio, cantidad, sam, personas, eficienciaPct, minutosDelDia }) {
-  const prendasPorMinuto = sam > 0 ? (personas * (eficienciaPct / 100)) / sam : 0;
-  if (!inicio || prendasPorMinuto <= 0 || cantidad <= 0) return null;
+export function personasPorDia(jornadas = []) {
+  const ordenadas = jornadas
+    .map((jornada) => ({
+      fecha: String(jornada.fecha).slice(0, 10),
+      personas: Number(jornada.cantidad_operarias) || 0,
+    }))
+    .filter((jornada) => jornada.personas > 0)
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  return (iso) => {
+    let personas = ordenadas[0]?.personas ?? 0;
+    for (const jornada of ordenadas) {
+      if (jornada.fecha > iso) break;
+      personas = jornada.personas;
+    }
+    return personas;
+  };
+}
+
+/**
+ * La formula de German: el dia en que quedan hechas `cantidad` prendas
+ * arrancando el dia `inicio`. `personas` es un numero fijo o una funcion
+ * `(fecha) => operarias de ese dia` (ver `personasPorDia`). Null si con esos
+ * datos no termina nunca.
+ */
+export function fechaDeEntrega({ inicio, cantidad, sam, personas, eficienciaPct, minutosDelDia }) {
+  const personasDelDia = typeof personas === "function" ? personas : () => personas;
+  const factor = sam > 0 ? eficienciaPct / 100 / sam : 0;
+  if (!inicio || factor <= 0 || cantidad <= 0) return null;
 
   let hechas = 0;
   let fecha = String(inicio).slice(0, 10);
   for (let dias = 0; dias < TOPE_DIAS; dias++) {
-    hechas += minutosDelDia(fecha) * prendasPorMinuto;
+    hechas += minutosDelDia(fecha) * personasDelDia(fecha) * factor;
     if (hechas >= cantidad) return fecha;
     fecha = sumarDias(fecha, 1);
   }
@@ -114,22 +175,22 @@ async function marcarInicios() {
   );
 }
 
-/** Las personas declaradas en la primera (o la ultima) jornada de la orden. */
-async function personasDeJornada(idOrden, cual = "primera") {
-  const fila = await queryOne(
-    `SELECT cantidad_operarias FROM jornada_modulo
-      WHERE id_orden_produccion = ?
-      ORDER BY fecha ${cual === "primera" ? "ASC" : "DESC"}, id_jornada_modulo ${cual === "primera" ? "ASC" : "DESC"}
-      LIMIT 1`,
+/** Las operarias declaradas en cada jornada de la orden, de la primera a la ultima. */
+function jornadasDeOrden(idOrden) {
+  return query(
+    `SELECT fecha, cantidad_operarias FROM jornada_modulo
+      WHERE id_orden_produccion = ? ORDER BY fecha ASC, id_jornada_modulo ASC`,
     [idOrden],
   );
-  return Number(fila?.cantidad_operarias) || 0;
 }
+
+/** Las operarias de la ultima jornada: con ellas se proyectan los dias que faltan. */
+const personasActuales = (jornadas) => Number(jornadas.at(-1)?.cantidad_operarias) || 0;
 
 async function guardarEntrega(orden, fin, personas) {
   await execute(
     `UPDATE ordenes_produccion
-        SET fecha_fin_programada = ?, personas_entrega = ?, personas_aviso_visto = NULL
+        SET fecha_fin_programada = ?, personas_entrega = ?
       WHERE id_orden_produccion = ?`,
     [fin, personas, orden.id_orden_produccion],
   );
@@ -137,52 +198,54 @@ async function guardarEntrega(orden, fin, personas) {
 }
 
 /**
- * Calcula la entrega de las ordenes que ya arrancaron y todavia no la
- * tienen. Las que ya la tienen no se tocan: la fecha queda fija.
+ * Calcula la entrega de las ordenes que ya arrancaron y no han terminado,
+ * con las operarias de cada jornada. Solo escribe si la fecha o las
+ * operarias cambiaron, asi correrlo en cada escritura no toca nada de mas.
+ * Las finalizadas no se recalculan: su entrega ya es historia.
  */
-async function calcularEntregasFaltantes() {
+async function calcularEntregas() {
   const ordenes = await query(
     `SELECT o.id_orden_produccion, o.id_lote, o.fecha_inicio_real, o.cantidad_programada,
-            o.eficiencia_esperada, l.sam_pactado
+            o.eficiencia_esperada, o.fecha_fin_programada, o.personas_entrega, l.sam_pactado
        FROM ordenes_produccion o
        JOIN lotes l ON l.id_lote = o.id_lote
-      WHERE o.fecha_inicio_real IS NOT NULL AND o.fecha_fin_programada IS NULL`,
+      WHERE o.fecha_inicio_real IS NOT NULL AND o.estado <> 'FINALIZADO'`,
   );
   if (ordenes.length === 0) return;
 
   const minutosDelDia = await cargarCalendario();
   for (const orden of ordenes) {
-    const personas = await personasDeJornada(orden.id_orden_produccion, "primera");
+    const jornadas = await jornadasDeOrden(orden.id_orden_produccion);
     const fin = fechaDeEntrega({
       inicio: orden.fecha_inicio_real,
       cantidad: Number(orden.cantidad_programada) || 0,
       sam: Number(orden.sam_pactado) || 0,
-      personas,
+      personas: personasPorDia(jornadas),
       eficienciaPct: Number(orden.eficiencia_esperada) || 0,
       minutosDelDia,
     });
-    if (fin) await guardarEntrega(orden, fin, personas);
+    const personas = personasActuales(jornadas);
+    const sinCambios =
+      String(orden.fecha_fin_programada ?? "").slice(0, 10) === String(fin ?? "") &&
+      Number(orden.personas_entrega) === personas;
+    if (fin && !sinCambios) await guardarEntrega(orden, fin, personas);
   }
 }
 
-/** Prioridad, inicios y entregas que falten. Idempotente. */
+/** Prioridad, inicios y entregas. Idempotente. */
 export async function actualizarPlan() {
   await renumerarPrioridad();
   await marcarInicios();
-  await calcularEntregasFaltantes();
+  await calcularEntregas();
 }
 
 /**
- * La decision de German cuando cambiaron las personas:
- *
- *   - "ajustar": nueva eficiencia esperada; la entrega se recalcula desde
- *     el mismo inicio con las personas de la ultima jornada, y queda fija.
- *   - "dejar":   no cambia nada; solo se apaga el aviso para esas personas.
+ * German cambia la eficiencia esperada de una orden que ya arranco: la
+ * entrega se recalcula con la nueva, con las operarias de cada jornada.
  */
-export async function decidirEntrega(idOrden, { accion, eficiencia_esperada } = {}) {
+export async function ajustarEntrega(idOrden, eficienciaEsperada) {
   const orden = await queryOne(
-    `SELECT o.id_orden_produccion, o.id_lote, o.estado, o.fecha_inicio_real, o.cantidad_programada,
-            o.eficiencia_esperada, l.sam_pactado
+    `SELECT o.id_orden_produccion, o.id_lote, o.fecha_inicio_real, o.cantidad_programada, l.sam_pactado
        FROM ordenes_produccion o
        JOIN lotes l ON l.id_lote = o.id_lote
       WHERE o.id_orden_produccion = ?`,
@@ -193,28 +256,14 @@ export async function decidirEntrega(idOrden, { accion, eficiencia_esperada } = 
     throw ApiError.badRequest("La orden todavía no ha iniciado jornada: no tiene entrega que ajustar");
   }
 
-  const personas = await personasDeJornada(idOrden, "ultima");
+  const eficiencia = validarEficienciaEsperada(eficienciaEsperada);
 
-  if (accion === "dejar") {
-    await execute("UPDATE ordenes_produccion SET personas_aviso_visto = ? WHERE id_orden_produccion = ?", [
-      personas,
-      idOrden,
-    ]);
-    return;
-  }
-
-  if (accion !== "ajustar") throw ApiError.badRequest('La acción debe ser "ajustar" o "dejar"');
-
-  const eficiencia = Number(eficiencia_esperada);
-  if (!(eficiencia > 0 && eficiencia <= 100)) {
-    throw ApiError.badRequest("La eficiencia esperada debe estar entre 1 y 100");
-  }
-
+  const jornadas = await jornadasDeOrden(idOrden);
   const fin = fechaDeEntrega({
     inicio: orden.fecha_inicio_real,
     cantidad: Number(orden.cantidad_programada) || 0,
     sam: Number(orden.sam_pactado) || 0,
-    personas,
+    personas: personasPorDia(jornadas),
     eficienciaPct: eficiencia,
     minutosDelDia: await cargarCalendario(),
   });
@@ -224,7 +273,7 @@ export async function decidirEntrega(idOrden, { accion, eficiencia_esperada } = 
     eficiencia,
     idOrden,
   ]);
-  await guardarEntrega(orden, fin, personas);
+  await guardarEntrega(orden, fin, personasActuales(jornadas));
 }
 
 /** Sin fallar: el plan se actualiza despues de algo que ya se guardo. */

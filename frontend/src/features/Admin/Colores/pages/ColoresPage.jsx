@@ -11,6 +11,7 @@ export function ColoresPage() {
       entidad="color"
       subtitulo="El catálogo que usa el desglose de cada lote"
       recurso={endpoints.colores}
+      permiso="Lotes"
       idField="id_color"
       etiquetaNuevo="Nuevo color"
       busquedaPlaceholder="Buscar por nombre..."

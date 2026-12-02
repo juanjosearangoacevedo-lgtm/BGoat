@@ -3,7 +3,7 @@ import { execute, query, queryOne } from "../config/db.js";
 import { consultarEnlaces, enlacesDe, exigirSinEnlaces } from "../lib/enlaces.js";
 import { ApiError, asyncHandler } from "../lib/http.js";
 import { filtrosDeListado } from "../lib/filtros.js";
-import { decidirEntrega } from "../lib/plan.js";
+import { ajustarEntrega, validarEficienciaEsperada } from "../lib/plan.js";
 import { estimarPrioridad } from "../lib/prioridad.js";
 import { requierePermiso } from "../middleware/auth.js";
 
@@ -41,11 +41,11 @@ export const ordenesRouter = Router();
  * le pone un numero provisional al crear; enseguida el plan
  * (`lib/plan.js`) renumera todas las que no han terminado.
  *
- * `eficiencia_esperada` si viene en `CAMPOS` y si se edita libremente:
- * es un supuesto de planeacion (que tan bien le va a ir al modulo que
- * la tome), no una eficiencia declarada de forma fija. El frontend la
- * usa para estimar una fecha de entrega; la eficiencia real se sigue
- * midiendo sola en los indicadores, esto nunca la reemplaza.
+ * `eficiencia_esperada` si viene en `CAMPOS` y se puede ajustar: es un
+ * supuesto de planeacion (que tan bien le va a ir al modulo que la tome),
+ * no la eficiencia real -esa se mide sola en los indicadores-. Es
+ * OBLIGATORIA: con ella el plan calcula la fecha de entrega, y cuando era
+ * opcional ninguna orden la tenia (`validarEficienciaEsperada`).
  *
  * `estado` tampoco viene en `CAMPOS`: ya no se escoge nada a mano, ni
  * siquiera Pendiente/En proceso. Pendiente es donde nace, En proceso lo
@@ -84,6 +84,46 @@ async function generarNumeroOrden() {
 async function siguientePrioridad() {
   const ultima = await queryOne("SELECT COALESCE(MAX(prioridad), 0) AS maxima FROM ordenes_produccion");
   return Number(ultima.maxima) + 1;
+}
+
+/**
+ * Un lote corre en UNA sola orden. Si ya tiene una (pendiente, en proceso o
+ * finalizada), no se le puede asignar otra: dos ordenes sobre el mismo lote
+ * duplicaban la cantidad a producir, la prioridad y la fecha de entrega.
+ * Tampoco se programa un lote inactivo o ya terminado.
+ *
+ * `exceptoOrden` es la orden que se esta editando: su propio lote no cuenta.
+ * Devuelve la cantidad del lote, que es la que se copia a la orden.
+ */
+const ESTADO_LEGIBLE = { PENDIENTE: "pendiente", EN_PROCESO: "en proceso", FINALIZADO: "finalizada" };
+
+async function exigirLoteAsignable(idLote, { exceptoOrden = null } = {}) {
+  const lote = await queryOne(
+    "SELECT codigo_lote, cantidad_programada, activo, estado FROM lotes WHERE id_lote = ?",
+    [idLote],
+  );
+  if (!lote) throw ApiError.badRequest("El lote seleccionado no existe");
+  if (!Number(lote.activo)) {
+    throw ApiError.badRequest(`El lote ${lote.codigo_lote} está inactivo: actívelo antes de programarlo`);
+  }
+
+  const existente = await queryOne(
+    `SELECT numero_orden, estado FROM ordenes_produccion
+      WHERE id_lote = ? AND (? IS NULL OR id_orden_produccion <> ?)
+      ORDER BY FIELD(estado, 'EN_PROCESO', 'PENDIENTE', 'FINALIZADO') LIMIT 1`,
+    [idLote, exceptoOrden, exceptoOrden],
+  );
+  if (existente) {
+    throw ApiError.conflict(
+      `El lote ${lote.codigo_lote} ya tiene la orden ${existente.numero_orden} ` +
+        `${ESTADO_LEGIBLE[existente.estado] ?? existente.estado.toLowerCase()}: un lote se produce en una sola orden`,
+      { numero_orden: existente.numero_orden, estado: existente.estado },
+    );
+  }
+  if (lote.estado === "FINALIZADO") {
+    throw ApiError.badRequest(`El lote ${lote.codigo_lote} ya está finalizado`);
+  }
+  return lote;
 }
 
 const limpiar = (cuerpo = {}) => {
@@ -195,13 +235,11 @@ ordenesRouter.post(
     if (faltantes.length > 0) {
       throw ApiError.badRequest(`Faltan campos obligatorios: ${faltantes.join(", ")}`);
     }
+    datos.eficiencia_esperada = validarEficienciaEsperada(datos.eficiencia_esperada);
 
     // La cantidad de la orden es la del lote: un lote corre en una sola
     // orden, asi que no se le pide al usuario, se copia.
-    const lote = await queryOne("SELECT cantidad_programada FROM lotes WHERE id_lote = ?", [
-      datos.id_lote,
-    ]);
-    if (!lote) throw ApiError.badRequest("El lote seleccionado no existe");
+    const lote = await exigirLoteAsignable(datos.id_lote);
     // Sin desglose por talla y color no hay cantidad que copiar -y
     // `ordenes_produccion` exige cantidad_programada > 0-: mejor este
     // mensaje que el error crudo del CHECK de la base.
@@ -276,9 +314,14 @@ ordenesRouter.put(
 
     const datos = limpiar(req.body);
 
+    // Si viene, la eficiencia tiene que ser valida: no se puede vaciar,
+    // porque sin ella la orden se queda sin fecha de entrega.
+    if (Object.prototype.hasOwnProperty.call(datos, "eficiencia_esperada")) {
+      datos.eficiencia_esperada = validarEficienciaEsperada(datos.eficiencia_esperada);
+    }
+
     // Cambiar la eficiencia de una orden que ya arranco y ya tiene entrega
-    // es la decision de German de ajustarla: se recalcula la entrega desde
-    // el mismo inicio con las personas de la ultima jornada (`lib/plan.js`).
+    // recalcula la entrega con la nueva eficiencia (`lib/plan.js`).
     const eficienciaNueva = datos.eficiencia_esperada;
     if (
       eficienciaNueva !== undefined &&
@@ -287,17 +330,22 @@ ordenesRouter.put(
       existente.fecha_fin_programada &&
       Number(eficienciaNueva) !== Number(existente.eficiencia_esperada)
     ) {
-      await decidirEntrega(req.params.id, { accion: "ajustar", eficiencia_esperada: eficienciaNueva });
+      await ajustarEntrega(req.params.id, eficienciaNueva);
       delete datos.eficiencia_esperada;
     }
 
     // Si la orden cambia de lote, la cantidad se resincroniza con el
     // nuevo lote: sigue sin ser un dato que se digite.
     if (datos.id_lote) {
-      const lote = await queryOne("SELECT cantidad_programada FROM lotes WHERE id_lote = ?", [
-        datos.id_lote,
-      ]);
-      if (!lote) throw ApiError.badRequest("El lote seleccionado no existe");
+      const cambiaDeLote = Number(datos.id_lote) !== Number(existente.id_lote);
+      // Una orden que ya arranco no cambia de lote: su produccion y sus
+      // jornadas son de ese lote.
+      if (cambiaDeLote && existente.estado !== "PENDIENTE") {
+        throw ApiError.badRequest("La orden ya inició producción: no se puede cambiar de lote");
+      }
+      const lote = cambiaDeLote
+        ? await exigirLoteAsignable(datos.id_lote, { exceptoOrden: existente.id_orden_produccion })
+        : await queryOne("SELECT cantidad_programada FROM lotes WHERE id_lote = ?", [datos.id_lote]);
       if (!(Number(lote.cantidad_programada) > 0)) {
         throw ApiError.badRequest(
           "Ese lote todavía no tiene desglose por talla y color: agréguelo antes de asignarlo a la orden",
@@ -317,21 +365,6 @@ ordenesRouter.put(
     }
 
 
-    res.json(
-      await queryOne("SELECT * FROM vw_avance_orden WHERE id_orden_produccion = ?", [req.params.id]),
-    );
-  }),
-);
-
-// --- Entrega: la decision de German cuando cambian las personas ------------
-//   POST /ordenes-produccion/:id/entrega
-//     { accion: "ajustar", eficiencia_esperada }  -> recalcula y queda fija
-//     { accion: "dejar" }                          -> no cambia, apaga el aviso
-ordenesRouter.post(
-  "/:id/entrega",
-  requierePermiso("Ordenes", "EDITAR"),
-  asyncHandler(async (req, res) => {
-    await decidirEntrega(req.params.id, req.body || {});
     res.json(
       await queryOne("SELECT * FROM vw_avance_orden WHERE id_orden_produccion = ?", [req.params.id]),
     );

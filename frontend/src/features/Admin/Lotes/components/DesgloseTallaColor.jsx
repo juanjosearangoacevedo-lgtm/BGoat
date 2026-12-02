@@ -3,6 +3,7 @@ import { Check, ChevronDown, Layers, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/shared/components/button";
 import { Modal } from "@/shared/components/Modal";
 import { formatNumero } from "@/shared/utils/formatters";
+import { compararNatural, ordenarPor } from "@/shared/utils/ordenar";
 
 /**
  * Desglose del lote por talla y color -> tabla `lote_detalle_talla_color`.
@@ -120,6 +121,17 @@ export function DesgloseTallaColor({
 
   const nombreTalla = (id) => tallaOptions.find((o) => String(o.value) === String(id))?.label;
   const colorDe = (id) => colorOptions.find((o) => String(o.value) === String(id));
+
+  // Las tallas y colores van en orden alfabetico, en el selector y en las
+  // filas, no en el orden en que se crearon o se agregaron.
+  const tallasOrdenadas = ordenarPor(tallaOptions, (opcion) => opcion.label);
+  const coloresOrdenados = ordenarPor(colorOptions, (opcion) => opcion.label);
+  const ordenarFilas = (lista) =>
+    [...lista].sort(
+      (a, b) =>
+        compararNatural(nombreTalla(a.id_talla), nombreTalla(b.id_talla)) ||
+        compararNatural(colorDe(a.id_color)?.label, colorDe(b.id_color)?.label),
+    );
   const borradorCompleto =
     Boolean(borrador.id_talla) && Boolean(borrador.id_color) && Number(borrador.cantidad || 0) > 0;
 
@@ -141,9 +153,9 @@ export function DesgloseTallaColor({
 
     const fila = { ...borrador, cantidad };
     if (indiceEditando === null) {
-      onChange?.([...filas, fila]);
+      onChange?.(ordenarFilas([...filas, fila]));
     } else {
-      onChange?.(filas.map((f, i) => (i === indiceEditando ? fila : f)));
+      onChange?.(ordenarFilas(filas.map((f, i) => (i === indiceEditando ? fila : f))));
     }
     setModalAbierto(false);
   };
@@ -254,7 +266,7 @@ export function DesgloseTallaColor({
                 <option value="" disabled>
                   Elige la talla
                 </option>
-                {tallaOptions.map((opcion) => (
+                {tallasOrdenadas.map((opcion) => (
                   <option key={opcion.value} value={opcion.value}>
                     {opcion.label}
                   </option>
@@ -267,7 +279,7 @@ export function DesgloseTallaColor({
               </label>
               <SelectorColor
                 value={borrador.id_color}
-                options={colorOptions}
+                options={coloresOrdenados}
                 onChange={(idColor) => setBorrador((previo) => ({ ...previo, id_color: idColor }))}
               />
             </div>

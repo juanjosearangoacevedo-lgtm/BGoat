@@ -260,7 +260,11 @@ class _OrdenFormScreenState extends State<OrdenFormScreen> {
                 prefixIcon: Icon(Icons.inventory_2_outlined),
               ),
               hint: const Text('Escoja el lote'),
+              // Un lote se produce en una sola orden: no se ofrecen los que
+              // ya tienen una. El de la orden que se edita si aparece.
               items: provider.lotesDisponibles
+                  .where((lote) =>
+                      lote.asignableAOrden || lote.id == widget.orden?.idLote)
                   .map((lote) => DropdownMenuItem(
                         value: lote.id,
                         child: Text(
@@ -358,10 +362,19 @@ class _OrdenFormScreenState extends State<OrdenFormScreen> {
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[0-9.,]'))],
               decoration: const InputDecoration(
-                labelText: 'Eficiencia esperada (%)',
+                labelText: 'Eficiencia esperada (%) *',
                 prefixIcon: Icon(Icons.insights_outlined),
-                helperText: 'La define Germán. Sin ella no se calcula la entrega.',
+                helperText: 'Obligatoria: sin ella no se calcula la fecha de entrega.',
               ),
+              // Misma regla del backend (`validarEficienciaEsperada`): 1 a 100.
+              validator: (texto) {
+                final valor = double.tryParse((texto ?? '').trim().replaceAll(',', '.'));
+                if ((texto ?? '').trim().isEmpty) return 'La eficiencia esperada es obligatoria';
+                if (valor == null || valor < 1 || valor > 100) {
+                  return 'Debe estar entre 1 y 100 %';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 14),
             TextFormField(

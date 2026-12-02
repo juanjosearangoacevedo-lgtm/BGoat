@@ -36,17 +36,18 @@ export function CausasPage() {
 
   return (
     <CrudPage
-      titulo="Causas de desviación"
-      entidad="causa"
+      titulo="Incidencias"
+      entidad="incidencia"
       subtitulo="Motivos por los que una hora no alcanza la meta"
       recurso={endpoints.causas}
+      permiso="Causas"
       idField="id_causa"
-      etiquetaNuevo="Nueva causa"
+      etiquetaNuevo="Nueva incidencia"
       busquedaPlaceholder="Buscar por código, descripción o responsable..."
-      nombreRegistro={(fila) => (fila?.codigo ? `la causa ${fila.codigo}` : "la causa")}
+      nombreRegistro={(fila) => (fila?.codigo ? `la incidencia ${fila.codigo}` : "la incidencia")}
       emptyIcon={AlertTriangle}
-      emptyTitle="No hay causas configuradas"
-      emptyDescription="Sin causas, la digitadora no puede explicar por qué una hora quedó por debajo de la meta."
+      emptyTitle="No hay incidencias configuradas"
+      emptyDescription="Sin incidencias, la digitadora no puede explicar por qué una hora quedó por debajo de la meta."
       filtrosLista={[
         {
           clave: "estado",
@@ -65,16 +66,6 @@ export function CausasPage() {
           opciones: responsables.options,
           comparar: (fila, valor) => String(fila.id_responsable ?? "") === String(valor),
         },
-        {
-          clave: "requiere_nota",
-          label: "Nota",
-          etiquetaTodos: "Pide nota o no",
-          opciones: [
-            { value: "1", label: "Exige nota" },
-            { value: "0", label: "Sin nota" },
-          ],
-          comparar: (fila, valor) => String(Number(fila.requiere_nota || 0)) === String(valor),
-        },
       ]}
       columnas={[
         { key: "codigo", header: "Código" },
@@ -91,12 +82,6 @@ export function CausasPage() {
           render: (fila) => fila.nombre_responsable || <span className="text-gray-300">{GUION}</span>,
           exportar: (fila) => fila.nombre_responsable || "",
         },
-        {
-          key: "requiere_nota",
-          header: "Pide nota",
-          align: "center",
-          render: (fila) => (Number(fila.requiere_nota) === 1 ? "Si" : "No"),
-        },
         { key: "estado", header: "Estado", tipo: "estado" },
       ]}
       emptyForm={{
@@ -104,7 +89,6 @@ export function CausasPage() {
         descripcion: "",
         tipo: "INTERNA",
         id_responsable: "",
-        requiere_nota: "0",
         estado: "ACTIVO",
       }}
       required={["codigo", "tipo"]}
@@ -115,7 +99,6 @@ export function CausasPage() {
         ...datos,
         descripcion: String(datos.descripcion || "").trim() || null,
         id_responsable: datos.id_responsable ? Number(datos.id_responsable) : null,
-        requiere_nota: Number(datos.requiere_nota) ? 1 : 0,
       })}
       campos={[
         {
@@ -140,15 +123,6 @@ export function CausasPage() {
               }}
             />
           ),
-        },
-        {
-          name: "requiere_nota",
-          label: "Exige nota",
-          options: [
-            { value: "0", label: "No" },
-            { value: "1", label: "Si" },
-          ],
-          hint: "Si la exige, la digitadora debe escribir el detalle.",
         },
         {
           name: "estado",

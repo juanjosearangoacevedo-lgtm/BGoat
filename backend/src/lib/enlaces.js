@@ -124,7 +124,7 @@ export const enlacesDe = {
   }),
 
   operarios: definirEnlaces({
-    sujeto: "este operario",
+    sujeto: "esta operaria",
     femenino: false,
     plural: ["jornada abierta", "jornadas abiertas"],
     ayuda: "Cierra esas jornadas o quítalo de su nómina, y vuelve a intentarlo.",

@@ -145,7 +145,7 @@ export function OrdenFormPage({ onNavigate, orderData, isEdit = false }) {
               <p className="text-xs text-gray-400">
                 {form.eficiencia_esperada
                   ? "Fórmula de Germán desde el inicio. Queda fija como entrega del lote."
-                  : "Falta la eficiencia esperada, abajo: sin ella no hay fecha."}
+                  : "Falta la eficiencia esperada (abajo): es obligatoria, sin ella no hay fecha."}
               </p>
             </div>
             <div>
@@ -198,22 +198,8 @@ export function OrdenFormPage({ onNavigate, orderData, isEdit = false }) {
             </p>
 
             <div className="mt-4 border-t border-marca/10 pt-4">
-              <div className="w-48">
-                <FormField
-                  label="Eficiencia esperada (%)"
-                  type="number"
-                  min={1}
-                  max={100}
-                  placeholder="65"
-                  value={form.eficiencia_esperada}
-                  error={errors.eficiencia_esperada}
-                  hint="Según experiencia del módulo. Se puede ajustar día a día."
-                  onChange={(valor) => setField("eficiencia_esperada", valor)}
-                />
-              </div>
-
-              <p className="mt-2 text-xs text-gray-400">
-                Con esto se calcula la duracion, contando dia por dia y saltando domingos y
+              <p className="text-xs text-gray-400">
+                Con la eficiencia esperada (en Configuración) se calcula la duracion, contando dia por dia y saltando domingos y
                 festivos (de la pantalla "Días no laborales"). Al iniciar jornada se calcula la
                 entrega con las personas de esa jornada. Si la orden ya inicio, cambiar la
                 eficiencia recalcula la entrega desde el mismo inicio (decision de German).
@@ -294,6 +280,22 @@ export function OrdenFormPage({ onNavigate, orderData, isEdit = false }) {
                     : "Pasa solo a En proceso cuando un módulo la tome."}
               </span>
             </div>
+          </div>
+          {/* Siempre visible y obligatoria: sin ella el plan no calcula la
+              fecha de entrega (`backend/src/lib/plan.js`). Antes vivia dentro
+              de la caja de capacidad y desaparecia si el lote no tenia SAM. */}
+          <div>
+            <FormField
+              label="Eficiencia esperada (%) *"
+              type="number"
+              min={1}
+              max={100}
+              placeholder="65"
+              value={form.eficiencia_esperada}
+              error={errors.eficiencia_esperada}
+              hint="Obligatoria. Según la experiencia del módulo; se puede ajustar después."
+              onChange={(valor) => setField("eficiencia_esperada", valor)}
+            />
           </div>
           <div className="md:col-span-2">
             <FormField

@@ -22,6 +22,7 @@ import * as documentos from "./documentValidation";
 export { estaVacio, concordar, validarFormulario, esValido, combinarEsquemas } from "./formValidation";
 export { ejemploDocumento, normalizarDocumento, pistaDocumento } from "./documentValidation";
 export { esCorreoValido, LARGO_MAXIMO_CORREO } from "./emailValidation";
+export { LIMITES_TELEFONO, limpiarTelefono } from "./numberValidation";
 export { LARGO_MINIMO_CLAVE, LARGO_MAXIMO_CLAVE } from "./passwordValidation";
 
 /** Todas las reglas bajo un mismo nombre, para no importar seis archivos. */

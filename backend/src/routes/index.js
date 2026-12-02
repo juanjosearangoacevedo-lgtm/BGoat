@@ -14,6 +14,7 @@ import { ordenesRouter } from "./ordenes.routes.js";
 import { rolesRouter } from "./roles.routes.js";
 import { ubicacionesRouter } from "./ubicaciones.routes.js";
 import { usuariosRouter } from "./usuarios.routes.js";
+import { describirPermiso, ordenModulo } from "../lib/permisos.js";
 
 export const apiRouter = Router();
 
@@ -31,11 +32,16 @@ apiRouter.get(
   "/permisos",
   requierePermiso("Roles", "VER"),
   asyncHandler(async (_req, res) => {
-    const datos = await query(
+    const filas = await query(
       `SELECT id_permiso, nombre, modulo, accion, descripcion, estado
        FROM permisos WHERE estado = 'ACTIVO'
        ORDER BY id_permiso`,
     );
+    // Cada permiso va con el nombre que ve quien asigna roles ("Operarias",
+    // "Incidencias"), no con la clave interna (ver `lib/permisos.js`).
+    const datos = filas
+      .map(describirPermiso)
+      .sort((a, b) => ordenModulo(a.modulo) - ordenModulo(b.modulo) || a.id_permiso - b.id_permiso);
     res.json({ datos, total: datos.length });
   }),
 );

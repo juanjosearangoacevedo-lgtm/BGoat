@@ -19,5 +19,11 @@ export default defineConfig({
     // Respeta el puerto que asigne el entorno; por defecto el 5173 de Vite.
     port: Number(process.env.PORT) || 5173,
   },
+  // Las librerias de Excel y PDF se importan solo al exportar; sin esto, en
+  // desarrollo la primera exportacion hace que Vite las optimice y recargue
+  // la pagina en plena descarga.
+  optimizeDeps: {
+    include: ["exceljs", "jspdf", "jspdf-autotable"],
+  },
   assetsInclude: ["**/*.svg", "**/*.csv"],
 });

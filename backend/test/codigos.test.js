@@ -6,7 +6,7 @@ import {
   numeroDeCodigo,
   ordenModulosSql,
 } from "../src/lib/codigos.js";
-import { ESCALA_DE_LETRAS, ordenTallasSql } from "../src/lib/tallas.js";
+import { ordenTallasSql } from "../src/lib/tallas.js";
 
 /**
  * Los codigos que asigna el sistema (MOD-01, OP-001) y el orden de las tallas.
@@ -77,14 +77,13 @@ test("un nombre de tabla o columna raro no se acepta", () => {
 
 // --- Orden de las tallas ------------------------------------------------
 
-test("el orden de las tallas arma las cuatro familias y la escala de letras", () => {
+test("las tallas se ordenan alfabeticamente, con los numeros por su valor", () => {
   const sql = ordenTallasSql("t.nombre");
 
   assert.match(sql, /UPPER\(TRIM\(t\.nombre\)\)/);
-  assert.ok(sql.includes("'XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'"), "la escala va de menor a mayor");
-  // XXS, XXL y XXXL se leen como 2XS, 2XL y 3XL.
-  assert.match(sql, /'XXXL', '3XL'/);
-  assert.match(sql, /'XXL', '2XL'/);
-  assert.equal(sql.match(/WHEN/g).length, 4);
-  assert.deepEqual(ESCALA_DE_LETRAS.slice(2, 8), ["XS", "S", "M", "L", "XL", "2XL"]);
+  // Primero las que empiezan por numero, por su valor; luego el nombre A-Z.
+  assert.match(sql, /REGEXP '\^\[0-9\]' THEN 0 ELSE 1/);
+  assert.match(sql, /CAST\(REGEXP_SUBSTR\(UPPER\(TRIM\(t\.nombre\)\), '\^\[0-9\]\+'\) AS UNSIGNED\)/);
+  assert.ok(sql.trim().endsWith("UPPER(TRIM(t.nombre))"), "desempata por el nombre");
+  assert.doesNotMatch(sql, /FIELD\(/, "ya no usa la escala de confeccion");
 });

@@ -53,25 +53,37 @@ export function usePermisosCatalogo() {
     };
   }, []);
 
-  /** [{ modulo, permisos: [{ id_permiso, accion, etiqueta }] }] */
+  /**
+   * [{ modulo, nombre, habilita, permisos: [{ id_permiso, accion, etiqueta }] }]
+   *
+   * `nombre` y `habilita` los manda el backend (`lib/permisos.js`): es como
+   * se llama el modulo en el menu ("Operarias", "Incidencias") y que
+   * pantallas abre. Los grupos quedan en el orden en que llegan, que es el
+   * del menu.
+   */
   const grupos = useMemo(() => {
     const porModulo = new Map();
 
     permisos.forEach((permiso) => {
       const modulo = permiso.modulo || "General";
-      if (!porModulo.has(modulo)) porModulo.set(modulo, []);
-      porModulo.get(modulo).push({
+      if (!porModulo.has(modulo)) {
+        porModulo.set(modulo, {
+          modulo,
+          nombre: permiso.nombre_modulo || modulo,
+          habilita: permiso.habilita || "",
+          permisos: [],
+        });
+      }
+      porModulo.get(modulo).permisos.push({
         ...permiso,
-        etiqueta: accionLabels[permiso.accion] || permiso.accion,
+        etiqueta: permiso.nombre_accion || accionLabels[permiso.accion] || permiso.accion,
       });
     });
 
-    return Array.from(porModulo.entries())
-      .map(([modulo, lista]) => ({
-        modulo,
-        permisos: lista.slice().sort((a, b) => ordenAccion(a.accion) - ordenAccion(b.accion)),
-      }))
-      .sort((a, b) => a.modulo.localeCompare(b.modulo, "es"));
+    return Array.from(porModulo.values()).map((grupo) => ({
+      ...grupo,
+      permisos: grupo.permisos.slice().sort((a, b) => ordenAccion(a.accion) - ordenAccion(b.accion)),
+    }));
   }, [permisos]);
 
   const porId = useMemo(

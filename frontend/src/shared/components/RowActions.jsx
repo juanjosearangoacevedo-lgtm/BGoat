@@ -1,4 +1,4 @@
-import { Edit2, Eye, Power, Trash2 } from "lucide-react";
+import { Edit2, Eye, Power, PowerOff, Trash2 } from "lucide-react";
 
 /**
  * Botonera de acciones de una fila o tarjeta.
@@ -52,18 +52,18 @@ export function RowActions({ acciones = [], align = "left", className = "" }) {
  * Se omite la accion cuyo manejador no se entregue, de modo que un modulo sin
  * detalle o sin estado no muestre botones que no hacen nada.
  *
- * "Eliminar" y "Desactivar" eran el mismo boton (en este sistema eliminar solo
- * deja el registro inactivo), asi que queda uno solo:
- *   - registro activo   -> "Eliminar";
- *   - registro inactivo -> "Activar" (volver a eliminar lo ya eliminado no
- *                          tiene sentido; esto es lo que lo recupera).
- * Un modulo sin estado (sin `onToggleEstado`) muestra siempre "Eliminar".
+ * "Inactivar" y "Eliminar" son dos acciones distintas (revision del
+ * instructor, noviembre de 2026; antes eran un solo boton que inactivaba):
+ *   - "Inactivar" / "Activar": el registro sale de las listas o vuelve a
+ *     ellas; su historia se conserva (ver `EstadoDialog`).
+ *   - "Eliminar": si nada lo esta usando, lo elimina (ver `EliminarDialog`).
+ *     Con historial desaparece de las pantallas y los reportes lo conservan.
+ * Un modulo sin estado (sin `onToggleEstado`) muestra solo "Eliminar".
  * Para quitar el boton de eliminar de una fila (por ejemplo, el propio
  * usuario) basta no entregar `onDelete`.
  */
 export function accionesEstandar({ fila, onDetalle, onEdit, onToggleEstado, onDelete, activo }) {
   const estaActivo = activo ?? String(fila?.estado || "").toUpperCase().startsWith("ACTIV");
-  const recuperar = Boolean(onToggleEstado) && !estaActivo;
 
   return [
     onDetalle && {
@@ -78,18 +78,17 @@ export function accionesEstandar({ fila, onDetalle, onEdit, onToggleEstado, onDe
       tono: "primario",
       onClick: () => onEdit(fila),
     },
-    recuperar && {
-      label: "Activar",
-      icono: Power,
-      tono: "exito",
+    onToggleEstado && {
+      label: estaActivo ? "Inactivar" : "Activar",
+      icono: estaActivo ? PowerOff : Power,
+      tono: estaActivo ? "advertencia" : "exito",
       onClick: () => onToggleEstado(fila),
     },
-    !recuperar &&
-      onDelete && {
-        label: "Eliminar",
-        icono: Trash2,
-        tono: "peligro",
-        onClick: () => onDelete(fila),
-      },
+    onDelete && {
+      label: "Eliminar",
+      icono: Trash2,
+      tono: "peligro",
+      onClick: () => onDelete(fila),
+    },
   ].filter(Boolean);
 }

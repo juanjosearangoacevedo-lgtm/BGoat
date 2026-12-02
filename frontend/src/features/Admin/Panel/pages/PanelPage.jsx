@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Download, FileDown, Gauge, LayoutDashboard } from "lucide-react";
+import { Download, FileDown, Gauge, LayoutDashboard, Printer } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/button";
 import { PageHeader } from "@/shared/components/PageHeader";
-import { exportarCSV } from "@/shared/utils/exportar";
+import { useAuth } from "@/shared/contexts/AuthContext";
 import { EficienciaModulos } from "../components/EficienciaModulos";
 import { PanelFiltros } from "../components/PanelFiltros";
 import { PanelHero } from "../components/PanelHero";
@@ -92,27 +92,46 @@ function PestanaIndicadoresReportes() {
   } = usePanelIndicadoresReportes();
 
   const filas = modules || [];
+  // Sin el permiso "Exportar · Panel" no aparecen los botones de descarga.
+  const { puede } = useAuth();
+  const puedeExportar = puede("Panel", "EXPORTAR");
 
-  /** Excel abre el CSV directamente; no hace falta una libreria extra. */
-  const exportarExcel = () => {
-    const cantidad = exportarCSV({
-      filas,
-      columnas: columnasModulo,
-      archivo: `reporte-productividad-${filters.period}`,
-    });
+  const periodo = `reporte-productividad-${filters.period}`;
+  const [generando, setGenerando] = useState(false);
 
-    if (cantidad === 0) {
+  /**
+   * Excel y PDF salen con la marca de la empresa (logo, verde y dorado),
+   * con la tabla de productividad por modulo. Sus librerias se cargan solo
+   * al exportar.
+   */
+  const exportarReporte = async (formato) => {
+    if (filas.length === 0) {
       toast.error("No hay datos en el periodo seleccionado para exportar");
       return;
     }
-    toast.success(`Se exportaron ${cantidad} módulos`);
+    setGenerando(true);
+    try {
+      const opciones = {
+        filas,
+        columnas: columnasModulo,
+        archivo: periodo,
+        titulo: "Reporte de productividad por módulo",
+        alcance: `${filas.length} módulos`,
+      };
+      const cantidad =
+        formato === "pdf"
+          ? await (await import("@/shared/utils/exportarPdf")).exportarPdf(opciones)
+          : await (await import("@/shared/utils/exportarExcel")).exportarExcel(opciones);
+      toast.success(`Se exportaron ${cantidad} módulos a ${formato === "pdf" ? "PDF" : "Excel"}`);
+    } catch (problema) {
+      toast.error(`No se pudo generar el archivo: ${problema.message}`);
+    } finally {
+      setGenerando(false);
+    }
   };
 
-  /**
-   * El PDF sale del dialogo de impresion del navegador con "Guardar como
-   * PDF". Es lo que ya sabe paginar los graficos tal como se ven.
-   */
-  const exportarPdf = () => {
+  /** El panel completo, con sus graficos, por el dialogo de impresion del navegador. */
+  const imprimirPanel = () => {
     if (filas.length === 0) {
       toast.error("No hay datos en el periodo seleccionado para imprimir");
       return;
@@ -122,16 +141,22 @@ function PestanaIndicadoresReportes() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap justify-end gap-2 no-print">
-        <Button variant="outline" className="gap-2" onClick={exportarExcel}>
-          <FileDown className="h-4 w-4" />
-          Exportar Excel
-        </Button>
-        <Button variant="outline" className="gap-2" onClick={exportarPdf}>
-          <Download className="h-4 w-4" />
-          Exportar PDF
-        </Button>
-      </div>
+      {puedeExportar && (
+        <div className="flex flex-wrap justify-end gap-2 no-print">
+          <Button variant="outline" className="gap-2" disabled={generando} onClick={() => exportarReporte("xlsx")}>
+            <FileDown className="h-4 w-4" />
+            Exportar Excel
+          </Button>
+          <Button variant="outline" className="gap-2" disabled={generando} onClick={() => exportarReporte("pdf")}>
+            <Download className="h-4 w-4" />
+            Exportar PDF
+          </Button>
+          <Button variant="outline" className="gap-2" onClick={imprimirPanel}>
+            <Printer className="h-4 w-4" />
+            Imprimir panel
+          </Button>
+        </div>
+      )}
 
       <PanelFiltros
         filters={filters}

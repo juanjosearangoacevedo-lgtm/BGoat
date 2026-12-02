@@ -205,7 +205,11 @@ export const recursos = {
     filtros: ["estado", "activo", "id_cliente", "id_tipo_prenda", "fecha_recepcion"],
     orden: "fecha_recepcion DESC, codigo_lote DESC",
     vista: `
-      SELECT l.*, c.nombre AS nombre_cliente, tp.nombre AS nombre_tipo_prenda
+      SELECT l.*, c.nombre AS nombre_cliente, tp.nombre AS nombre_tipo_prenda,
+             -- La orden del lote, si ya tiene: un lote corre en una sola, asi
+             -- que el formulario de orden no lo vuelve a ofrecer.
+             (SELECT o.numero_orden FROM ordenes_produccion o
+               WHERE o.id_lote = l.id_lote ORDER BY o.id_orden_produccion LIMIT 1) AS numero_orden
       FROM lotes l
       JOIN clientes c ON c.id_cliente = l.id_cliente
       LEFT JOIN tipos_prenda tp ON tp.id_tipo_prenda = l.id_tipo_prenda
@@ -326,11 +330,15 @@ export const recursos = {
     permiso: "Causas",
     // Sin "orden en pantalla": las incidencias salen por orden alfabetico, en
     // la captura y en el listado. `orden_visual` queda en la tabla, sin usarse.
-    campos: ["codigo", "descripcion", "tipo", "id_responsable", "requiere_nota", "estado"],
+    //
+    // Sin "exige nota": la nota de una hora es siempre opcional (revision del
+    // instructor, noviembre de 2026). `requiere_nota` queda en la tabla, sin usarse.
+    campos: ["codigo", "descripcion", "tipo", "id_responsable", "estado"],
     obligatorios: ["codigo", "tipo"],
     buscables: ["codigo", "descripcion", "nombre_responsable"],
     filtros: ["estado", "tipo", "id_responsable"],
     orden: "codigo ASC",
+    sujeto: "esta incidencia",
     vista: `
       SELECT c.*, r.nombre AS nombre_responsable
       FROM causas_desviacion c
@@ -375,5 +383,6 @@ export const recursos = {
     obligatorios: ["fecha"],
     buscables: ["descripcion"],
     orden: "fecha ASC",
+    sujeto: "este día no laboral",
   },
 };

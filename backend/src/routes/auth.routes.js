@@ -3,7 +3,9 @@ import bcrypt from "bcryptjs";
 import crypto from "node:crypto";
 import { env } from "../config/env.js";
 import { execute, queryOne } from "../config/db.js";
-import { correoRecuperacion, describirErrorCorreo, enviarCorreo } from "../lib/correo.js";
+import {
+  avisarPorCorreo, correoRecuperacion, correoRegistroRecibido, describirErrorCorreo, enviarCorreo,
+} from "../lib/correo.js";
 import { ApiError, asyncHandler } from "../lib/http.js";
 import { prepararIdentidad } from "../lib/identidad.js";
 import { firmarToken, permisosDelUsuario, requiereAuth } from "../middleware/auth.js";
@@ -207,6 +209,9 @@ authRouter.post(
     );
 
     // Nace inactivo a proposito: un administrador le asigna rol y lo activa.
+    // Se le confirma por correo que la solicitud llego; si el correo falla,
+    // la cuenta igual quedo creada.
+    await avisarPorCorreo({ para: identidad.correo, correo: correoRegistroRecibido({ nombre: nombres }) });
     res.status(201).json({
       id_usuario: resultado.insertId,
       mensaje: "Cuenta creada. Un administrador debe activarla y asignarle su rol.",

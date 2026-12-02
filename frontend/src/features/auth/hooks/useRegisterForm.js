@@ -2,7 +2,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { apiClient } from "@/shared/services/apiClient";
 import { endpoints } from "@/shared/services/endpoints";
-import { normalizarDocumento, validarFormulario } from "@/shared/validations";
+import { limpiarTelefono, normalizarDocumento, validarFormulario } from "@/shared/validations";
 import { authTiposDocumento, registroEsquema } from "../validations/authValidation";
 
 /**
@@ -35,7 +35,13 @@ export function useRegisterForm() {
   const [enviando, setEnviando] = useState(false);
 
   const setField = (field) => (event) => {
-    const value = event?.target ? event.target.value : event;
+    let value = event?.target ? event.target.value : event;
+    // El telefono solo lleva digitos (maximo 10). Se limpia tambien en el
+    // campo: si no, una letra que no cambia el valor queda en pantalla.
+    if (field === "telefono") {
+      value = limpiarTelefono(value);
+      if (event?.target) event.target.value = value;
+    }
     setForm((prev) => {
       const siguiente = { ...prev, [field]: value };
       // El numero se limpia segun el tipo: lo que el tipo no admite (letras

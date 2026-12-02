@@ -6,15 +6,17 @@ const CON_ARTICULO = /^(el|la|los|las|este|esta|ese|esa)\s/i;
 /**
  * "Eliminar" de cualquier modulo.
  *
- * En este sistema eliminar es dejar el registro fuera de servicio (solo se
- * borra de verdad lo que nunca se uso), y un registro que algo mantiene en uso
- * no puede salir: un cliente con lotes en proceso, una talla del desglose de
- * un lote activo, un modulo con la jornada abierta. Por eso, antes de pedir la
- * confirmacion, pregunta al backend a que esta enlazado (`GET <recurso>/<id>/enlaces`):
+ * Antes de pedir la confirmacion, pregunta al backend
+ * (`GET <recurso>/<id>/enlaces`) si el registro se puede eliminar:
  *
- *   - si algo lo mantiene en uso, dice a que (cada lote, jornada...) y no
- *     deja confirmar;
- *   - si esta libre, pide la confirmacion de siempre.
+ *   - algo lo usa ahora (un cliente con lotes en proceso, un modulo con la
+ *     jornada abierta, un lote en produccion): dice que lo usa y no deja
+ *     eliminar;
+ *   - si nada lo usa, se elimina con normalidad. Sin historial se borra de
+ *     verdad; con historial desaparece de todas las pantallas y los reportes
+ *     anteriores conservan su nombre (el backend lo marca `eliminado_en`).
+ *
+ * Eliminar no es Inactivar: lo inactivo sigue en su listado y se reactiva.
  *
  * La consulta es solo informativa: el DELETE vuelve a revisarlo en el backend.
  *
@@ -70,15 +72,20 @@ export function EliminarDialog({
     );
   }
 
+  // Pasa las validaciones: se elimina. Si tiene historial, se avisa que los
+  // reportes anteriores conservan su nombre (el backend lo marca eliminado).
+  const conHistorial = info?.historial?.total > 0;
   const descripcion = cargando
     ? "Revisando si está en uso…"
-    : info?.borra
-      ? `Se eliminará ${quien} de forma definitiva.`
-      : `${quien} dejará de aparecer en las listas y en los formularios. Su historia se conserva y podrás volver a activarlo.`;
+    : conHistorial
+      ? `Se eliminará ${quien}: no volverá a aparecer en las pantallas ni en las listas. ` +
+        `Tiene historial (${info.historial.resumen}), que se conserva en los reportes anteriores.`
+      : `Se eliminará ${quien} de forma definitiva. Esta acción no se puede deshacer.`;
 
   return (
     <ConfirmDialog
       open
+      ancho={conHistorial ? "md" : "sm"}
       title={`¿Eliminar ${entidad}?`}
       description={descripcion}
       loading={loading}

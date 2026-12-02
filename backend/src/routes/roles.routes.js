@@ -3,6 +3,8 @@ import { execute, query, queryOne, transaction } from "../config/db.js";
 import { consultarEnlaces, enlacesDe, exigirSinEnlaces } from "../lib/enlaces.js";
 import { ApiError, asyncHandler } from "../lib/http.js";
 import { invalidarCachePermisos, requierePermiso } from "../middleware/auth.js";
+import { describirPermiso } from "../lib/permisos.js";
+import { consultarHistorial } from "../lib/historial.js";
 
 export const rolesRouter = Router();
 
@@ -18,7 +20,10 @@ rolesRouter.get(
   requierePermiso("Roles", "VER"),
   asyncHandler(async (req, res) => {
     const termino = String(req.query.buscar || "").trim();
-    const where = termino ? "WHERE r.nombre LIKE ? OR r.descripcion LIKE ?" : "";
+    // Un rol eliminado con historial no vuelve a salir (migracion `00m`).
+    const where = termino
+      ? "WHERE r.eliminado_en IS NULL AND (r.nombre LIKE ? OR r.descripcion LIKE ?)"
+      : "WHERE r.eliminado_en IS NULL";
     const valores = termino ? [`%${termino}%`, `%${termino}%`] : [];
 
     const datos = await query(`${SELECT_ROL} ${where} ORDER BY r.nombre`, valores);
@@ -30,7 +35,7 @@ rolesRouter.get(
   "/:id",
   requierePermiso("Roles", "VER"),
   asyncHandler(async (req, res) => {
-    const rol = await queryOne(`${SELECT_ROL} WHERE r.id_rol = ?`, [req.params.id]);
+    const rol = await queryOne(`${SELECT_ROL} WHERE r.id_rol = ? AND r.eliminado_en IS NULL`, [req.params.id]);
     if (!rol) throw ApiError.notFound();
     res.json(rol);
   }),
@@ -55,7 +60,7 @@ rolesRouter.put(
   "/:id",
   requierePermiso("Roles", "EDITAR"),
   asyncHandler(async (req, res) => {
-    const rol = await queryOne("SELECT * FROM roles WHERE id_rol = ?", [req.params.id]);
+    const rol = await queryOne("SELECT * FROM roles WHERE id_rol = ? AND eliminado_en IS NULL", [req.params.id]);
     if (!rol) throw ApiError.notFound();
 
     // Regla del alcance: no se inactiva un rol asignado a usuarios activos.
@@ -75,24 +80,27 @@ rolesRouter.put(
   }),
 );
 
-const totalUsuariosDelRol = async (idRol) =>
-  Number((await queryOne("SELECT COUNT(*) AS total FROM usuarios WHERE id_rol = ?", [idRol])).total);
-
-// Antes de eliminar: que usuarios activos lo tienen, y si el DELETE lo borra de
-// verdad (nadie lo uso nunca) o solo lo inactiva (algun usuario, aunque inactivo,
-// lo tuvo: eso es historia).
+// Antes de eliminar: que usuarios activos lo tienen (no deja ni eliminar ni
+// inactivar) y si tiene historial (algun usuario, aunque inactivo, lo tiene:
+// no se borra, se ofrece inactivarlo).
 rolesRouter.get(
   "/:id/enlaces",
   requierePermiso("Roles", "ELIMINAR"),
   asyncHandler(async (req, res) => {
-    const rol = await queryOne("SELECT id_rol, estado FROM roles WHERE id_rol = ?", [req.params.id]);
+    const rol = await queryOne("SELECT id_rol, estado FROM roles WHERE id_rol = ? AND eliminado_en IS NULL", [req.params.id]);
     if (!rol) throw ApiError.notFound();
 
-    const resultado = await consultarEnlaces(enlacesDe.roles, req.params.id);
+    const [resultado, historial] = await Promise.all([
+      consultarEnlaces(enlacesDe.roles, req.params.id),
+      consultarHistorial("roles", req.params.id),
+    ]);
+    const yaInactivo = rol.estado === "INACTIVO";
     res.json({
       ...resultado,
-      borra: (await totalUsuariosDelRol(req.params.id)) === 0,
-      yaInactivo: rol.estado === "INACTIVO",
+      historial,
+      puedeEliminar: !resultado.bloqueado,
+      borra: !resultado.bloqueado && historial.total === 0,
+      yaInactivo,
     });
   }),
 );
@@ -101,20 +109,21 @@ rolesRouter.delete(
   "/:id",
   requierePermiso("Roles", "ELIMINAR"),
   asyncHandler(async (req, res) => {
-    const rol = await queryOne("SELECT id_rol, estado FROM roles WHERE id_rol = ?", [req.params.id]);
+    const rol = await queryOne("SELECT id_rol, estado FROM roles WHERE id_rol = ? AND eliminado_en IS NULL", [req.params.id]);
     if (!rol) throw ApiError.notFound();
 
     // Con usuarios activos no se elimina; el error dice a cuales.
-    if (rol.estado !== "INACTIVO") {
-      await exigirSinEnlaces(enlacesDe.roles, req.params.id, { accion: "eliminar" });
-    }
+    await exigirSinEnlaces(enlacesDe.roles, req.params.id, { accion: "eliminar" });
 
-    // Si algun usuario lo tuvo (aunque hoy este inactivo) tiene historia: se
-    // inactiva. Un rol que nadie uso nunca se borra de verdad.
-    if ((await totalUsuariosDelRol(req.params.id)) > 0) {
-      await execute("UPDATE roles SET estado = 'INACTIVO' WHERE id_rol = ?", [req.params.id]);
+    // Si algun usuario (inactivo) lo tiene, la fila no se puede borrar: se
+    // marca eliminado e inactivo. Un rol que nadie uso se borra de verdad.
+    const historial = await consultarHistorial("roles", req.params.id);
+    if (historial.total > 0) {
+      await execute("UPDATE roles SET estado = 'INACTIVO', eliminado_en = NOW() WHERE id_rol = ?", [
+        req.params.id,
+      ]);
       invalidarCachePermisos(req.params.id);
-      return res.json({ inactivado: true, id_rol: Number(req.params.id) });
+      return res.json({ eliminado: true, conservaHistorial: true, id_rol: Number(req.params.id) });
     }
 
     await execute("DELETE FROM roles WHERE id_rol = ?", [req.params.id]);
@@ -137,7 +146,7 @@ rolesRouter.get(
        WHERE rp.id_rol = ?`,
       [req.params.id],
     );
-    res.json({ id_rol: Number(req.params.id), permisos: datos });
+    res.json({ id_rol: Number(req.params.id), permisos: datos.map(describirPermiso) });
   }),
 );
 

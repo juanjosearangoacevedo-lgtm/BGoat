@@ -19,6 +19,7 @@ export function DiasNoLaboralesPage() {
       entidad="día no laboral"
       subtitulo="Festivos y cierres que se restan al estimar fechas de entrega"
       recurso={endpoints.diasNoLaborales}
+      permiso="Ordenes"
       idField="fecha"
       etiquetaNuevo="Nueva fecha"
       busquedaPlaceholder="Buscar por descripción..."

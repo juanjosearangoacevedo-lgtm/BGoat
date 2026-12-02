@@ -362,7 +362,7 @@ capturaRouter.get(
       ]),
       query(
         `SELECT c.id_causa, c.codigo, c.descripcion, COALESCE(c.descripcion, c.codigo) AS nombre,
-                c.tipo, r.nombre AS responsable, c.requiere_nota
+                c.tipo, r.nombre AS responsable
          FROM causas_desviacion c
          LEFT JOIN responsables r ON r.id_responsable = c.id_responsable
          WHERE c.estado = 'ACTIVO'
@@ -654,15 +654,11 @@ capturaRouter.put(
 
     if (causaPrincipal) {
       const causa = await queryOne(
-        "SELECT id_causa, requiere_nota FROM causas_desviacion WHERE id_causa = ? AND estado = 'ACTIVO'",
+        "SELECT id_causa FROM causas_desviacion WHERE id_causa = ? AND estado = 'ACTIVO'",
         [causaPrincipal],
       );
       if (!causa) throw ApiError.badRequest("La incidencia indicada no existe o esta inactiva");
-      if (causa.requiere_nota && !String(nota || "").trim()) {
-        throw ApiError.badRequest("Esta incidencia exige una explicación de lo que pasó", {
-          requiere_nota: true,
-        });
-      }
+      // La nota es siempre opcional: ninguna incidencia la exige.
     }
 
     // Las causas de los minutos perdidos tambien tienen que existir.

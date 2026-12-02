@@ -1,8 +1,9 @@
 import { Plus, Shield } from "lucide-react";
 import { Button } from "@/shared/components/button";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataList } from "@/shared/components/DataList";
 import { EliminarDialog } from "@/shared/components/EliminarDialog";
+import { EstadoDialog } from "@/shared/components/EstadoDialog";
+import { registroActivo } from "@/shared/hooks/useCrudResource";
 import { ExportMenu } from "@/shared/components/ExportMenu";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -117,6 +118,8 @@ export function RolesPage() {
               opciones={[MODOS.TABLA, MODOS.LISTA]}
             />
             <ExportMenu
+              permiso="Roles"
+              titulo="Roles"
               columnas={columnas}
               filtrados={lista.filtrados}
               todos={roles.items}
@@ -198,12 +201,12 @@ export function RolesPage() {
       />
 
       {/* "Activar" es lo que queda en un rol inactivo; eliminar lo inactiva (ver EliminarDialog). */}
-      <ConfirmDialog
-        open={Boolean(objetivoEstado)}
-        tono="exito"
-        title="¿Activar rol?"
-        description={`El rol ${objetivoEstado?.nombre} volverá a poder asignarse a usuarios.`}
-        confirmLabel="Activar"
+      <EstadoDialog
+        objetivo={objetivoEstado}
+        activo={registroActivo(objetivoEstado)}
+        entidad="rol"
+        nombre={objetivoEstado?.nombre}
+        alActivar="volverá a poder asignarse a usuarios."
         loading={roles.procesando}
         onCancel={() => roles.setEstadoTarget(null)}
         onConfirm={() => roles.cambiarEstado(objetivoEstado)}

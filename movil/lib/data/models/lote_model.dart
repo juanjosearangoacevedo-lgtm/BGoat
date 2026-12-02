@@ -24,6 +24,7 @@ class LoteModel extends LoteEntity {
     required super.estado,
     super.observaciones,
     super.activo,
+    super.numeroOrden,
   });
 
   factory LoteModel.fromJson(Map<String, dynamic> json) => LoteModel(
@@ -48,6 +49,7 @@ class LoteModel extends LoteEntity {
         estado: aTexto(json['estado'], 'PENDIENTE'),
         observaciones: aTextoNulo(json['observaciones']),
         activo: json.containsKey('activo') ? aBool(json['activo']) : true,
+        numeroOrden: aTextoNulo(json['numero_orden']),
       );
 
   /// El cuerpo del POST y del PUT.

@@ -1,4 +1,4 @@
-import { reglas } from "@/shared/validations";
+import { reglas, LIMITES_TELEFONO } from "@/shared/validations";
 
 /**
  * Reglas del formulario de operario -> tabla `operarios`.
@@ -8,7 +8,7 @@ import { reglas } from "@/shared/validations";
 export const operarioLimites = {
   nombres: { min: 2, max: 60 },
   apellidos: { min: 2, max: 60 },
-  telefono: { min: 7, max: 15 },
+  telefono: LIMITES_TELEFONO,
 };
 
 export const operarioTiposDocumento = ["CC", "CE", "TI", "PASAPORTE", "OTRO"];

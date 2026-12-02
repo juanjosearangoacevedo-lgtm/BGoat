@@ -1,8 +1,9 @@
 import { Package2, Plus } from "lucide-react";
 import { Button } from "@/shared/components/button";
-import { ConfirmDialog } from "@/shared/components/ConfirmDialog";
 import { DataList } from "@/shared/components/DataList";
 import { EliminarDialog } from "@/shared/components/EliminarDialog";
+import { EstadoDialog } from "@/shared/components/EstadoDialog";
+import { registroActivo } from "@/shared/hooks/useCrudResource";
 import { ExportMenu } from "@/shared/components/ExportMenu";
 import { FilterBar } from "@/shared/components/FilterBar";
 import { PageHeader } from "@/shared/components/PageHeader";
@@ -139,6 +140,8 @@ export function LotesPage() {
               opciones={[MODOS.TABLA, MODOS.LISTA]}
             />
             <ExportMenu
+              permiso="Lotes"
+              titulo="Lotes"
               columnas={columnas}
               filtrados={lista.filtrados}
               todos={lotes.items}
@@ -236,16 +239,17 @@ export function LotesPage() {
         }}
       />
 
-      {/* "Reactivar" es lo que queda en un lote inactivo; eliminar lo inactiva (ver EliminarDialog). */}
-      <ConfirmDialog
-        open={Boolean(objetivoEstado)}
-        tono="exito"
-        title="¿Reactivar lote?"
-        description={`El lote ${objetivoEstado?.codigo_lote} vuelve a ofrecerse y podrá usarse en órdenes de producción.`}
-        confirmLabel="Reactivar"
+      {/* Inactivar deja de ofrecer el lote sin perder su historia (HU-030); Activar lo recupera. */}
+      <EstadoDialog
+        objetivo={objetivoEstado}
+        activo={registroActivo(objetivoEstado, "activo")}
+        entidad="lote"
+        nombre={objetivoEstado?.codigo_lote}
+        alActivar="vuelve a ofrecerse y podrá usarse en órdenes de producción."
+        alInactivar="deja de ofrecerse en órdenes y jornadas. Conserva su estado de producción y su historia, y podrás volver a activarlo."
         loading={lotes.procesando}
         onCancel={() => lotes.setEstadoTarget(null)}
-        onConfirm={() => lotes.cambiarEstado(objetivoEstado, 1)}
+        onConfirm={() => lotes.cambiarEstado(objetivoEstado)}
       />
 
       <EliminarDialog

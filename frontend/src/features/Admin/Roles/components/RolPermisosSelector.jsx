@@ -23,7 +23,7 @@ function CasillaPermiso({ permiso, marcado, onToggle, disabled }) {
         checked={marcado}
         disabled={disabled}
         onCheckedChange={() => onToggle(permiso.id_permiso)}
-        aria-label={`${permiso.modulo} ${permiso.etiqueta}`}
+        aria-label={`${permiso.etiqueta} · ${permiso.nombre_modulo || permiso.modulo}`}
       />
       <span className={`text-sm ${marcado ? "font-medium text-gray-900" : "text-gray-600"}`}>
         {permiso.etiqueta}
@@ -44,9 +44,14 @@ function GrupoModulo({ grupo, seleccionados, onTogglePermiso, onToggleModulo, di
             checked={todos ? true : marcados > 0 ? "indeterminate" : false}
             disabled={disabled}
             onCheckedChange={() => onToggleModulo(grupo.modulo)}
-            aria-label={`Todos los permisos de ${grupo.modulo}`}
+            aria-label={`Todos los permisos de ${grupo.nombre}`}
           />
-          <span className="text-sm font-semibold text-gray-800">{grupo.modulo}</span>
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold text-gray-800">{grupo.nombre}</span>
+            {grupo.habilita && (
+              <span className="block text-xs font-normal text-gray-500">{grupo.habilita}</span>
+            )}
+          </span>
         </label>
 
         <span
@@ -91,7 +96,7 @@ export function RolPermisosSelector({
 
     return grupos
       .map((grupo) => {
-        if (grupo.modulo.toLowerCase().includes(termino)) return grupo;
+        if (`${grupo.nombre} ${grupo.habilita}`.toLowerCase().includes(termino)) return grupo;
         const permisos = grupo.permisos.filter((permiso) =>
           `${permiso.etiqueta} ${permiso.accion}`.toLowerCase().includes(termino),
         );

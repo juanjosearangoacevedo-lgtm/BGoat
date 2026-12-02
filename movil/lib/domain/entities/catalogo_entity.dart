@@ -49,16 +49,12 @@ class CausaEntity {
   final String tipo;
   final String? responsable;
 
-  /// Si es true, el backend rechaza el guardado sin una nota que explique.
-  final bool requiereNota;
-
   const CausaEntity({
     required this.id,
     required this.codigo,
     required this.nombre,
     required this.tipo,
     this.responsable,
-    required this.requiereNota,
   });
 }
 

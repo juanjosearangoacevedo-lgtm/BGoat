@@ -15,8 +15,12 @@
  */
 const SIN_FILTRAR = new Set(["", "todos", "all"]);
 
-export function filtrosDeListado(consulta = {}, { buscarEn = [], iguales = [] } = {}) {
-  const condiciones = [];
+/**
+ * `fijas` son condiciones que pone el servidor y que siempre aplican, como
+ * "no eliminados" (`eliminado_en IS NULL`). No llevan valores.
+ */
+export function filtrosDeListado(consulta = {}, { buscarEn = [], iguales = [], fijas = [] } = {}) {
+  const condiciones = [...fijas];
   const valores = [];
 
   const termino = String(consulta.buscar || "").trim();

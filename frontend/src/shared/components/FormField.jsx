@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import { AlertCircle } from "lucide-react";
 import { Input } from "./input";
 import { Label } from "./label";
+import { limpiarTelefono } from "@/shared/validations";
 
 /**
  * Campo de formulario con label, ayuda, marca de obligatorio y error.
@@ -74,6 +75,16 @@ export function FormField({
 
   const alCambiarTexto = (event) => {
     const campo = event.target;
+    // Un telefono solo lleva digitos y como mucho 10: lo demas no se deja escribir.
+    // Si lo escrito no cambia el valor (una letra, un espacio), React no
+    // repinta y el caracter quedaria en pantalla ocupando el cupo de 10: se
+    // quita aqui mismo.
+    if (type === "tel") {
+      const limpio = limpiarTelefono(campo.value);
+      if (limpio !== campo.value) campo.value = limpio;
+      onChange?.(limpio);
+      return;
+    }
     if (!mayusculas) {
       onChange?.(campo.value);
       return;
@@ -177,6 +188,9 @@ export function FormField({
           // El teclado del telefono arranca en mayusculas; el `uppercase` de
           // CSS cubre un valor viejo que todavia venga en minuscula.
           {...(mayusculas ? { autoCapitalize: "characters", spellCheck: false } : {})}
+          // Sin `maxLength`: el navegador cortaria lo pegado ("300 123 4567")
+          // antes de quitarle los espacios. El tope de 10 lo pone `limpiarTelefono`.
+          {...(type === "tel" ? { inputMode: "numeric", autoComplete: "tel" } : {})}
           className={`${mayusculas ? "uppercase " : ""}${error ? claseError : ""}`.trim()}
         />
       )}

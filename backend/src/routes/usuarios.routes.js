@@ -9,6 +9,9 @@ import { ApiError, asyncHandler } from "../lib/http.js";
 import { filtrosDeListado } from "../lib/filtros.js";
 import { prepararIdentidad } from "../lib/identidad.js";
 import { requierePermiso } from "../middleware/auth.js";
+import { consultarHistorial } from "../lib/historial.js";
+import { avisarPorCorreo, correoCuentaActivada } from "../lib/correo.js";
+import { env } from "../config/env.js";
 
 export const usuariosRouter = Router();
 
@@ -32,6 +35,8 @@ usuariosRouter.get(
         { parametro: "estado", columna: "u.estado" },
         { parametro: "id_rol", columna: "u.id_rol" },
       ],
+      // Un usuario eliminado con historial no vuelve a salir (migracion `00m`).
+      fijas: ["u.eliminado_en IS NULL"],
     });
     const datos = await query(`${SELECT_USUARIO} ${where} ORDER BY u.nombres, u.apellidos`, valores);
     res.json({ datos, total: datos.length });
@@ -42,7 +47,7 @@ usuariosRouter.get(
   "/:id",
   requierePermiso("Usuarios", "VER"),
   asyncHandler(async (req, res) => {
-    const usuario = await queryOne(`${SELECT_USUARIO} WHERE u.id_usuario = ?`, [req.params.id]);
+    const usuario = await queryOne(`${SELECT_USUARIO} WHERE u.id_usuario = ? AND u.eliminado_en IS NULL`, [req.params.id]);
     if (!usuario) throw ApiError.notFound();
     res.json(usuario);
   }),
@@ -95,7 +100,7 @@ usuariosRouter.put(
   asyncHandler(async (req, res) => {
     const existente = await queryOne(
       `SELECT id_usuario, id_rol, estado, tipo_documento, numero_documento, correo, telefono
-         FROM usuarios WHERE id_usuario = ?`,
+         FROM usuarios WHERE id_usuario = ? AND eliminado_en IS NULL`,
       [req.params.id],
     );
     if (!existente) throw ApiError.notFound();
@@ -160,7 +165,24 @@ usuariosRouter.put(
       req.params.id,
     ]);
 
-    res.json(await queryOne(`${SELECT_USUARIO} WHERE u.id_usuario = ?`, [req.params.id]));
+    const actualizado = await queryOne(`${SELECT_USUARIO} WHERE u.id_usuario = ?`, [req.params.id]);
+
+    // Activar una cuenta que estaba inactiva (por ejemplo, la de alguien que
+    // se registro desde la pagina publica) se le avisa por correo (HU-015).
+    // `correo_activacion` le dice a la pantalla si salio, para no prometerlo.
+    let correoActivacion = null;
+    if (existente.estado !== "ACTIVO" && req.body?.estado === "ACTIVO" && actualizado?.correo) {
+      correoActivacion = await avisarPorCorreo({
+        para: actualizado.correo,
+        correo: correoCuentaActivada({
+          nombre: actualizado.nombres,
+          rol: actualizado.nombre_rol,
+          enlace: env.appUrl,
+        }),
+      });
+    }
+
+    res.json({ ...actualizado, correo_activacion: correoActivacion });
   }),
 );
 
@@ -172,14 +194,18 @@ usuariosRouter.get(
   requierePermiso("Usuarios", "ELIMINAR"),
   asyncHandler(async (req, res) => {
     const existente = await queryOne(
-      "SELECT id_usuario, id_rol, estado FROM usuarios WHERE id_usuario = ?",
+      "SELECT id_usuario, id_rol, estado FROM usuarios WHERE id_usuario = ? AND eliminado_en IS NULL",
       [req.params.id],
     );
     if (!existente) throw ApiError.notFound();
 
+    // Un usuario que ya entro al sistema, registro produccion o abrio una
+    // jornada tiene historial: no se borra, se inactiva (`lib/historial.js`).
+    const historial = await consultarHistorial("usuarios", req.params.id);
+    const yaInactivo = existente.estado === "INACTIVO";
     const respuesta = {
       bloqueado: false, total: 0, mensaje: null, motivo: null, ayuda: null, enlaces: [],
-      borra: false, yaInactivo: existente.estado === "INACTIVO",
+      historial, puedeEliminar: true, borra: historial.total === 0, yaInactivo,
     };
 
     try {
@@ -191,7 +217,10 @@ usuariosRouter.get(
       await exigirAdministradorRestante(existente, { estado: "INACTIVO" });
     } catch (error) {
       if (!(error instanceof ApiError) || error.status !== 400) throw error;
-      return res.json({ ...respuesta, bloqueado: true, mensaje: error.message, motivo: error.message });
+      return res.json({
+        ...respuesta, bloqueado: true, borra: false, puedeEliminar: false,
+        mensaje: error.message, motivo: error.message,
+      });
     }
 
     return res.json(respuesta);
@@ -209,15 +238,26 @@ usuariosRouter.delete(
     });
 
     const existente = await queryOne(
-      "SELECT id_usuario, id_rol, estado FROM usuarios WHERE id_usuario = ?",
+      "SELECT id_usuario, id_rol, estado FROM usuarios WHERE id_usuario = ? AND eliminado_en IS NULL",
       [req.params.id],
     );
     if (!existente) throw ApiError.notFound();
 
     await exigirAdministradorRestante(existente, { estado: "INACTIVO" });
 
-    // El alcance pide conservar trazabilidad: se inactiva, no se borra.
-    await execute("UPDATE usuarios SET estado = 'INACTIVO' WHERE id_usuario = ?", [req.params.id]);
-    res.json({ inactivado: true, id_usuario: Number(req.params.id) });
+    // Pasadas las reglas, se elimina. Quien nunca entro ni registro nada se
+    // borra de la tabla; quien tiene historial (registros, jornadas, inicios
+    // de sesion) se marca eliminado e inactivo: no vuelve a entrar ni a salir
+    // en la lista, y lo que registro sigue firmado con su nombre.
+    const historial = await consultarHistorial("usuarios", req.params.id);
+    if (historial.total > 0) {
+      await execute(
+        "UPDATE usuarios SET estado = 'INACTIVO', eliminado_en = NOW() WHERE id_usuario = ?",
+        [req.params.id],
+      );
+      return res.json({ eliminado: true, conservaHistorial: true, id_usuario: Number(req.params.id) });
+    }
+    await execute("DELETE FROM usuarios WHERE id_usuario = ?", [req.params.id]);
+    return res.json({ eliminado: true, conservaHistorial: false, id_usuario: Number(req.params.id) });
   }),
 );

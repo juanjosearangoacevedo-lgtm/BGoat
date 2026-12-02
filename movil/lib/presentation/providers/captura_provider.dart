@@ -18,14 +18,12 @@ class ResultadoCaptura {
   final bool guardado;
   final String? mensaje;
   final bool pideCausa;
-  final bool pideNota;
   final bool pideJornada;
 
   const ResultadoCaptura({
     required this.guardado,
     this.mensaje,
     this.pideCausa = false,
-    this.pideNota = false,
     this.pideJornada = false,
   });
 
@@ -133,7 +131,6 @@ class CapturaProvider extends ChangeNotifier {
         guardado: false,
         mensaje: fallo.mensaje,
         pideCausa: fallo.requiereCausa,
-        pideNota: fallo.requiereNota,
         pideJornada: fallo.requiereJornada,
       );
     } finally {

@@ -5,7 +5,18 @@ import { concordar, estaVacio } from "./formValidation";
  * Los limites deben coincidir con los de la columna en MySQL.
  */
 const SOLO_DIGITOS = /^\d+$/;
-const TELEFONO_PERMITIDO = /^[\d\s()+-]+$/;
+
+/**
+ * Telefono: solo digitos, de 7 a 10. Los celulares y fijos de Colombia tienen
+ * 10 digitos (los fijos llevan el indicativo 60X desde 2021); 7 se deja para
+ * fijos viejos que todavia se anotan sin indicativo. Es la misma regla de
+ * `backend/src/lib/identidad.js`.
+ */
+export const LIMITES_TELEFONO = Object.freeze({ min: 7, max: 10 });
+
+/** Lo que se escribe en un campo de telefono: sin lo que no sea digito y sin pasarse de 10. */
+export const limpiarTelefono = (valor) =>
+  String(valor ?? "").replace(/\D/g, "").slice(0, LIMITES_TELEFONO.max);
 
 /** Numero dentro de un rango. */
 export const numero =
@@ -85,18 +96,15 @@ export const digitos =
     return "";
   };
 
-/**
- * Telefono colombiano: digitos y, como mucho, los separadores de siempre.
- * Sin letras, entre 7 (fijo) y 15 digitos (con indicativo).
- */
+/** Telefono colombiano: solo digitos, sin letras ni separadores, de 7 a 10. */
 export const telefono =
-  ({ min = 7, max = 15, etiqueta = "El teléfono" } = {}) =>
+  ({ min = LIMITES_TELEFONO.min, max = LIMITES_TELEFONO.max, etiqueta = "El teléfono" } = {}) =>
   (valor) => {
     if (estaVacio(valor)) return "";
 
     const texto = String(valor).trim();
     if (/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(texto)) return `${etiqueta} no puede contener letras`;
-    if (!TELEFONO_PERMITIDO.test(texto)) return `${etiqueta} tiene caracteres no permitidos`;
+    if (!SOLO_DIGITOS.test(texto)) return `${etiqueta} solo admite números, sin espacios ni signos`;
 
     return digitos({ min, max, etiqueta })(valor);
   };

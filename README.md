@@ -43,13 +43,14 @@ INICIA SESIÓN
       ↓
 ABRE LA JORNADA DEL MÓDULO   →  módulo · cuántas operarias · quiénes
       ↓                          (identificadas o anónimas)
-ESCOGE CLIENTE Y LOTE        →  el lote trae la referencia, el SAM
-      ↓                          y su ficha técnica
-INICIA PRODUCCIÓN
+ESCOGE CLIENTE Y LOTE        →  el lote trae la referencia, el SAM,
+      ↓                          su ficha técnica y su desglose por
+      ↓                          talla y color
+INICIA PRODUCCIÓN            →  el módulo toma la orden del lote
       ↓
-CADA HORA  →  unidades producidas + la incidencia si la hubo
+CADA HORA  →  unidades por talla y color + paradas e incidencia si las hubo
       ↓
-REPORTES DE PRODUCCIÓN Y PRODUCTIVIDAD
+PANEL: RESUMEN, INDICADORES Y REPORTES
 ```
 
 Eso es `jornada_modulo` + `jornada_operaria` + `registros_horarios`. Una hora
@@ -72,6 +73,7 @@ disponibles, solo no recibe atribución individual de producción.
 | [`backend/`](backend) | API en Node + Express + MySQL — ver [README](backend/README.md) |
 | [`frontend/`](frontend) | Panel web en React + Vite + Tailwind — ver [README](frontend/README.md) |
 | [`movil/`](movil) | App móvil en Flutter para planta — ver [README](movil/README.md) |
+| [`docs/`](docs) | Documentación del sistema: cómo funciona, cómo evolucionó, requerimientos, arquitectura y modelo de datos — ver [índice](docs/README.md) |
 
 ---
 
@@ -84,7 +86,9 @@ cd backend && npm install
 ```
 
 Copia `backend/.env.example` a `backend/.env` y completa `DB_PASSWORD` con tu
-contraseña de MySQL y `JWT_SECRET` con una cadena larga y aleatoria.
+contraseña de MySQL y `JWT_SECRET` con una cadena larga y aleatoria. Las
+variables `SMTP_*` son opcionales: sin ellas, el enlace para recuperar la
+contraseña se escribe en la consola del backend en vez de enviarse por correo.
 
 ```bash
 cd backend && npm run db:setup -- --demo
@@ -103,11 +107,12 @@ El seed crea el usuario administrador inicial; las credenciales están en
 [`backend/README.md`](backend/README.md) y **deben cambiarse en el primer
 ingreso**.
 
-`db:setup` corre cuatro archivos en orden: la **migración** al flujo de
-jornada, el esquema, los catálogos y —con `--demo`— los datos de prueba. La
-migración se detecta sola: en una base nueva no hace nada, y en una base con
-el modelo anterior la convierte una sola vez (queda anotada en `migraciones`).
-**Saca un respaldo antes de correrla sobre datos reales**: `./backup.sh`.
+`db:setup` corre los archivos de `database/` en orden: las once
+**migraciones** (`00` a `00k`), el esquema, los catálogos y —con `--demo`— los
+datos de prueba. Las migraciones se detectan solas: en una base nueva no hacen
+nada, y en una base con un modelo anterior la convierten una sola vez (cada
+una queda anotada en `migraciones`). **Saca un respaldo antes de correrlas
+sobre datos reales**: `./backup.sh`.
 
 ---
 
@@ -117,5 +122,7 @@ el modelo anterior la convierte una sola vez (queda anotada en `migraciones`).
 - Las fichas técnicas que se suben con cada lote viven en `backend/uploads/` y
   tampoco se versionan. En producción son un volumen de Docker: sin él, un
   `docker compose up --build` se las llevaría por delante.
-- El análisis del problema y la justificación de cada tabla e indicador están en
-  el documento de diseño conceptual, que se mantiene fuera de este repositorio.
+- Cómo funciona el sistema hoy, por qué cambió frente al planteamiento inicial
+  y qué guarda cada tabla está en [`docs/`](docs/README.md).
+- El análisis del problema del que salió el modelo está en el documento de
+  diseño conceptual, que se mantiene fuera de este repositorio.

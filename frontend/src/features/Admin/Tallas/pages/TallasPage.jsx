@@ -21,6 +21,7 @@ export function TallasPage() {
       entidad="talla"
       subtitulo="El catálogo que usa el desglose de cada lote"
       recurso={endpoints.tallas}
+      permiso="Lotes"
       idField="id_talla"
       etiquetaNuevo="Nueva talla"
       busquedaPlaceholder="Buscar por nombre..."

@@ -50,6 +50,9 @@ class LoteEntity {
   /// estado de produccion.
   final bool activo;
 
+  /// La orden de produccion del lote, si ya tiene (`OP-2026-0001`).
+  final String? numeroOrden;
+
   const LoteEntity({
     required this.id,
     required this.codigoLote,
@@ -71,6 +74,7 @@ class LoteEntity {
     required this.estado,
     this.observaciones,
     this.activo = true,
+    this.numeroOrden,
   });
 
   /// Sin SAM no hay meta. La pantalla lo marca antes de que la digitadora
@@ -88,6 +92,10 @@ class LoteEntity {
   /// Solo un lote activo y sin terminar se puede producir.
   bool get disponibleParaProducir =>
       activo && const ['PENDIENTE', 'EN_PROCESO'].contains(estado);
+
+  /// Un lote se produce en una sola orden: solo se le puede crear una si no
+  /// tiene ninguna, y si esta activo y sin terminar. El backend lo exige igual.
+  bool get asignableAOrden => numeroOrden == null && disponibleParaProducir;
 }
 
 /// Una fila del desglose por talla y color de un lote.
