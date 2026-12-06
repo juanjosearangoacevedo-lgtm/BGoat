@@ -133,7 +133,7 @@ class _AjustesScreenState extends State<AjustesScreen> {
                   autocorrect: false,
                   decoration: const InputDecoration(
                     labelText: 'Dirección',
-                    hintText: '192.168.1.2:4000',
+                    hintText: 'localhost:4000',
                     prefixIcon: Icon(Icons.dns_outlined),
                     helperText: 'Si no escribe http:// ni /api, se completan solos',
                   ),
@@ -157,10 +157,13 @@ class _AjustesScreenState extends State<AjustesScreen> {
           ),
           const SizedBox(height: 10),
           _atajo(
-            titulo: 'Backend local',
-            detalle: 'http://192.168.1.2:4000/api',
-            icono: Icons.computer_outlined,
-            nota: 'Exige el PC encendido con "npm run dev" y el mismo wifi.',
+            // Por cable y no por IP: la IP del PC cambia con cada red y el
+            // telefono suele estar en datos moviles. localhost llega al PC por
+            // el tunel de `adb reverse` (scripts/tunel-usb.ps1), sin wifi.
+            titulo: 'Backend local (cable USB)',
+            detalle: 'http://localhost:4000/api',
+            icono: Icons.usb,
+            nota: 'PC con "npm run dev", el cable conectado y scripts/tunel-usb.ps1 abierto.',
           ),
           const SizedBox(height: 24),
           if (sesion.haySesion) ...[

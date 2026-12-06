@@ -31,9 +31,21 @@ flutter run -d <id-del-dispositivo>
 
 ## Contra qué servidor habla
 
-Por defecto la app apunta al servidor de producción. Para probar contra tu backend local, entra a **Ajustes** dentro de la app (ícono de engranaje en el menú) y cambia la dirección por la IP de tu computador en la red local, por ejemplo `http://192.168.1.X:4000/api`.
+Por defecto la app apunta al servidor de producción. Para probar contra tu backend local, lo más estable es **por cable USB**, sin depender de la red:
 
-El celular y el computador deben estar en la **misma red WiFi** — con datos móviles no va a alcanzar una IP privada. Si Windows tiene el firewall bloqueando conexiones entrantes a Node.js, tampoco va a conectar aunque estén en la misma red.
+1. Backend corriendo (`npm run dev` en `backend/`).
+2. Celular conectado por USB con depuración activada, y en el PC:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\tunel-usb.ps1
+   ```
+
+   Déjalo abierto: vuelve a poner el túnel (`adb reverse tcp:4000`) cada vez que el cable se reconecta.
+3. En **Ajustes** de la app toca el atajo **Backend local (cable USB)** (`localhost:4000`).
+
+Si la app dice "Connection refused" con `localhost`, el túnel se cayó: revisa que el script siga abierto.
+
+Alternativa por WiFi: en **Ajustes** escribe la IP de tu computador en la red local, por ejemplo `http://192.168.1.X:4000/api`. El celular y el computador deben estar en la **misma red WiFi** — con datos móviles no va a alcanzar una IP privada. Si Windows tiene el firewall bloqueando conexiones entrantes a Node.js, tampoco va a conectar aunque estén en la misma red.
 
 El usuario inicial es el mismo del panel web; está en [`../backend/README.md`](../backend/README.md).
 

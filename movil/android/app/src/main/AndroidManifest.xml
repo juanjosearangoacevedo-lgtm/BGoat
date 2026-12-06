@@ -5,7 +5,7 @@
     <!-- usesCleartextTraffic: el servidor de la empresa y el backend del PC
          son http (sin s); Android los bloquea si no se permite. -->
     <application
-        android:label="bgoat_movil"
+        android:label="BGoat"
         android:usesCleartextTraffic="true"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">

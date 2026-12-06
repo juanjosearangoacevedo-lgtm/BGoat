@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -143,6 +144,22 @@ class ApiCliente {
     try {
       respuesta = await peticion().timeout(const Duration(seconds: 25));
     } on SocketException catch (error) {
+      // localhost en el telefono solo llega al PC por el tunel USB; si se cayo
+      // (cable desconectado), el backend puede estar bien y aun asi rechazar.
+      if (_base.contains('localhost') || _base.contains('127.0.0.1')) {
+        throw ApiError.sinConexion(
+          'Con localhost el celular necesita el cable USB y el túnel '
+          '(scripts/tunel-usb.ps1) activo en el PC. (${error.message})',
+        );
+      }
+      throw ApiError.sinConexion('Revise la dirección en Ajustes. (${error.message})');
+    } on TimeoutException {
+      // Sin esto la digitadora veia "TimeoutException after 0:00:25..." en
+      // pantalla: el servidor apagado o una red que no llega se ven asi.
+      throw ApiError.sinConexion(
+        'El servidor no contestó a tiempo. Revise la señal o la dirección en Ajustes.',
+      );
+    } on http.ClientException catch (error) {
       throw ApiError.sinConexion('Revise la dirección en Ajustes. (${error.message})');
     } catch (error) {
       throw ApiError.sinConexion(error.toString());

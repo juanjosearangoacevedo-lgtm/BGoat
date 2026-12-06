@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Colores nativos de BGoat. arranque_fondo es Paleta.naranjaOscuro
+     (lib/core/tema.dart): el mismo de la pantalla de carga en Flutter, para
+     que no se vea un destello blanco entre el arranque de Android y la app. -->
+<resources>
+    <color name="arranque_fondo">#FF94550C</color>
+    <color name="icono_fondo">#FFFFFFFF</color>
+</resources>

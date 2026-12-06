@@ -62,6 +62,15 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
   /// Se enciende cuando el backend rechaza el guardado por falta de incidencia.
   bool _resaltarIncidencia = false;
 
+  /// El ultimo rechazo al guardar, pintado dentro de la hoja.
+  ///
+  /// No va en un SnackBar: el SnackBar sale en el Scaffold de atras, tapado
+  /// por esta hoja, y la digitadora veia que "Guardar" no hacia nada.
+  String? _errorGuardar;
+
+  /// El scroll de la hoja, para bajar hasta "Que paso" cuando el backend la pide.
+  ScrollController? _scroll;
+
   /// Si la digitadora esta corrigiendo las operarias de esta hora. Por
   /// defecto se usa la de la jornada; solo se pide el numero cuando alguien
   /// dice explicitamente que cambio.
@@ -76,12 +85,15 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
     _personas = TextEditingController(
       text: '${celda?.personasPresentes ?? widget.modulo.personasSugeridas}',
     );
-    for (final linea in celda?.detalleTallaColor ?? const <DetalleTallaColorEntity>[]) {
+    for (final linea
+        in celda?.detalleTallaColor ?? const <DetalleTallaColorEntity>[]) {
       _tallaColor[_clave(linea.idTalla, linea.idColor)] = linea.cantidad;
     }
     for (final combo in widget.modulo.desgloseTallaColor) {
       final clave = _clave(combo.idTalla, combo.idColor);
-      _controlesTallaColor[clave] = TextEditingController(text: '${_tallaColor[clave] ?? 0}');
+      _controlesTallaColor[clave] = TextEditingController(
+        text: '${_tallaColor[clave] ?? 0}',
+      );
     }
     _defectuosas = TextEditingController(
       text: celda == null || celda.unidadesDefectuosas == 0
@@ -89,7 +101,9 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           : '${celda.unidadesDefectuosas}',
     );
     _nota = TextEditingController(text: celda?.nota ?? '');
-    _cambioPersonas = celda != null && celda.personasPresentes != widget.modulo.personasSugeridas;
+    _cambioPersonas =
+        celda != null &&
+        celda.personasPresentes != widget.modulo.personasSugeridas;
 
     _paradas.addAll(celda?.detallePerdidas ?? const <MinutosPerdidosEntity>[]);
   }
@@ -107,16 +121,22 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
   // --- Talla y color ------------------------------------------------------
 
-  String _clave(int? idTalla, int? idColor) => '${idTalla ?? ""}-${idColor ?? ""}';
+  String _clave(int? idTalla, int? idColor) =>
+      '${idTalla ?? ""}-${idColor ?? ""}';
 
   /// Cuanto le queda a cada combinacion, pero contando esta misma celda como
   /// si no se hubiera capturado todavia -si no, al reabrir una hora ya
   /// guardada el limite se veria mas chico de lo que realmente es, porque su
   /// propio aporte ya esta contado como "capturado".
   int _restanteEditable(DesgloseTallaColorEntity combo) {
-    final propio = widget.celda?.detalleTallaColor
-        .where((linea) => _clave(linea.idTalla, linea.idColor) == _clave(combo.idTalla, combo.idColor))
-        .fold<int>(0, (total, linea) => total + linea.cantidad) ??
+    final propio =
+        widget.celda?.detalleTallaColor
+            .where(
+              (linea) =>
+                  _clave(linea.idTalla, linea.idColor) ==
+                  _clave(combo.idTalla, combo.idColor),
+            )
+            .fold<int>(0, (total, linea) => total + linea.cantidad) ??
         0;
     return combo.restante + propio;
   }
@@ -142,13 +162,17 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
   // --- Calculos en vivo -------------------------------------------------
 
   int get _personasN => int.tryParse(_personas.text) ?? 0;
-  int get _producidasN => _tallaColor.values.fold(0, (total, cantidad) => total + cantidad);
+  int get _producidasN =>
+      _tallaColor.values.fold(0, (total, cantidad) => total + cantidad);
   int get _defectuosasN => int.tryParse(_defectuosas.text) ?? 0;
 
-  double get _sam => widget.modulo.samSugerido ?? widget.modulo.jornada?.samPactado ?? 0;
+  double get _sam =>
+      widget.modulo.samSugerido ?? widget.modulo.jornada?.samPactado ?? 0;
 
   double get _precio =>
-      widget.modulo.precioSugerido ?? widget.modulo.jornada?.valorMaquilaUnidad ?? 0;
+      widget.modulo.precioSugerido ??
+      widget.modulo.jornada?.valorMaquilaUnidad ??
+      0;
 
   double get _umbral => widget.modulo.modulo.umbralCumplimiento;
 
@@ -162,7 +186,8 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
   double get _eficiencia => _meta <= 0 ? 0 : (_producidasN * 100) / _meta;
 
-  bool get _bajoUmbral => _meta > 0 && _producidasN > 0 && _eficiencia < _umbral;
+  bool get _bajoUmbral =>
+      _meta > 0 && _producidasN > 0 && _eficiencia < _umbral;
 
   /// Minutos de una parada: de sus dos horas. Las de antes del cambio no
   /// tienen horas y conservan los minutos con que se guardaron.
@@ -181,7 +206,8 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
     final porCausa = <int, int>{};
     for (final parada in _paradas) {
-      porCausa[parada.idCausa] = (porCausa[parada.idCausa] ?? 0) + _minutosDe(parada);
+      porCausa[parada.idCausa] =
+          (porCausa[parada.idCausa] ?? 0) + _minutosDe(parada);
     }
     var mayor = porCausa.entries.first;
     for (final linea in porCausa.entries) {
@@ -201,36 +227,48 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
   // --- Guardado ---------------------------------------------------------
 
   Future<void> _guardar() async {
+    setState(() => _errorGuardar = null);
+
     if (_defectuosasN > _producidasN) {
-      avisar(context, 'Las defectuosas no pueden superar las producidas', esError: true);
+      setState(
+        () =>
+            _errorGuardar = 'Las defectuosas no pueden superar las producidas',
+      );
       return;
     }
 
     final problema = problemaParadas(_paradas, widget.franja);
     if (problema != null) {
-      avisar(context, problema, esError: true);
+      setState(() => _errorGuardar = problema);
       return;
     }
 
     final provider = context.read<CapturaProvider>();
 
-    final resultado = await provider.guardar(SolicitudCaptura(
-      idModulo: widget.modulo.modulo.id,
-      fecha: widget.fecha,
-      horaJornada: widget.franja.orden,
-      personasPresentes: _personasN,
-      detalleTallaColor: widget.modulo.desgloseTallaColor
-          .where((combo) => (_tallaColor[_clave(combo.idTalla, combo.idColor)] ?? 0) > 0)
-          .map((combo) => DetalleTallaColorEntity(
+    final resultado = await provider.guardar(
+      SolicitudCaptura(
+        idModulo: widget.modulo.modulo.id,
+        fecha: widget.fecha,
+        horaJornada: widget.franja.orden,
+        personasPresentes: _personasN,
+        detalleTallaColor: widget.modulo.desgloseTallaColor
+            .where(
+              (combo) =>
+                  (_tallaColor[_clave(combo.idTalla, combo.idColor)] ?? 0) > 0,
+            )
+            .map(
+              (combo) => DetalleTallaColorEntity(
                 idTalla: combo.idTalla,
                 idColor: combo.idColor,
                 cantidad: _tallaColor[_clave(combo.idTalla, combo.idColor)]!,
-              ))
-          .toList(),
-      unidadesDefectuosas: _defectuosasN,
-      nota: _nota.text.trim().isEmpty ? null : _nota.text.trim(),
-      minutosPerdidos: List.of(_paradas),
-    ));
+              ),
+            )
+            .toList(),
+        unidadesDefectuosas: _defectuosasN,
+        nota: _nota.text.trim().isEmpty ? null : _nota.text.trim(),
+        minutosPerdidos: List.of(_paradas),
+      ),
+    );
 
     if (!mounted) return;
 
@@ -241,11 +279,24 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
     // El rechazo por falta de incidencia no es un error: es una pregunta. En
     // vez de un mensaje rojo y ya, se abre el selector y se explica.
-    if (resultado.pideCausa) {
-      setState(() => _resaltarIncidencia = true);
-    }
+    setState(() {
+      _resaltarIncidencia = resultado.pideCausa || _resaltarIncidencia;
+      _errorGuardar = resultado.mensaje ?? 'No se pudo guardar';
+    });
 
-    avisar(context, resultado.mensaje ?? 'No se pudo guardar', esError: true);
+    // "Que paso" es lo ultimo de la hoja: si no se baja, la digitadora no ve
+    // la seccion que el backend le esta pidiendo llenar.
+    if (resultado.pideCausa) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final scroll = _scroll;
+        if (scroll == null || !scroll.hasClients) return;
+        scroll.animateTo(
+          scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      });
+    }
   }
 
   Future<void> _anular() async {
@@ -296,50 +347,55 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
       expand: false,
       initialChildSize: 0.9,
       maxChildSize: 0.96,
-      builder: (_, control) => Column(
-        children: [
-          Expanded(
-            child: ListView(
-              controller: control,
-              padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
-              children: [
-                _agarradera(),
-                const SizedBox(height: 14),
-                _encabezado(),
-                const SizedBox(height: 18),
-                _numeros(),
-                const SizedBox(height: 14),
-                _previaMeta(),
-                const SizedBox(height: 20),
-                _minutosPerdidosSeccion(provider.causas),
-                if (widget.celda != null) ...[
-                  const SizedBox(height: 22),
-                  TextButton.icon(
-                    onPressed: _anular,
-                    style: TextButton.styleFrom(foregroundColor: Paleta.error),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Anular este registro'),
-                  ),
+      builder: (_, control) {
+        _scroll = control;
+        return Column(
+          children: [
+            Expanded(
+              child: ListView(
+                controller: control,
+                padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
+                children: [
+                  _agarradera(),
+                  const SizedBox(height: 14),
+                  _encabezado(),
+                  const SizedBox(height: 18),
+                  _numeros(),
+                  const SizedBox(height: 14),
+                  _previaMeta(),
+                  const SizedBox(height: 20),
+                  _minutosPerdidosSeccion(provider.causas),
+                  if (widget.celda != null) ...[
+                    const SizedBox(height: 22),
+                    TextButton.icon(
+                      onPressed: _anular,
+                      style: TextButton.styleFrom(
+                        foregroundColor: Paleta.error,
+                      ),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Anular este registro'),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          _pie(provider),
-        ],
-      ),
+            _pie(provider),
+          ],
+        );
+      },
     );
   }
 
   Widget _agarradera() => Center(
-        child: Container(
-          width: 40,
-          height: 4,
-          decoration: BoxDecoration(
-            color: Paleta.borde,
-            borderRadius: BorderRadius.circular(999),
-          ),
-        ),
-      );
+    child: Container(
+      width: 40,
+      height: 4,
+      decoration: BoxDecoration(
+        color: Paleta.borde,
+        borderRadius: BorderRadius.circular(999),
+      ),
+    ),
+  );
 
   Widget _encabezado() {
     return Row(
@@ -351,7 +407,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
               Text(
                 'Hora ${widget.franja.orden} · '
                 '${fechas.rangoHorario(widget.franja.horaInicio, widget.franja.horaFin)}',
-                style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
               const SizedBox(height: 3),
               Text(
@@ -460,8 +519,12 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           final clave = _clave(combo.idTalla, combo.idColor);
           final limite = _restanteEditable(combo);
           final completo = limite <= 0;
-          final etiqueta = (combo.nombreTalla != null || combo.nombreColor != null)
-              ? [combo.nombreTalla, combo.nombreColor].whereType<String>().join(' · ')
+          final etiqueta =
+              (combo.nombreTalla != null || combo.nombreColor != null)
+              ? [
+                  combo.nombreTalla,
+                  combo.nombreColor,
+                ].whereType<String>().join(' · ')
               : 'Sin talla / sin color';
           final control = _controlesTallaColor[clave]!;
 
@@ -490,7 +553,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                         ),
                         Text(
                           completo ? 'Completa' : 'Quedan $limite',
-                          style: TextStyle(fontSize: 11, color: Paleta.textoSuave),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Paleta.textoSuave,
+                          ),
                         ),
                       ],
                     ),
@@ -503,9 +569,16 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                       keyboardType: TextInputType.number,
                       inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       textAlign: TextAlign.center,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-                      decoration: const InputDecoration(isDense: true, hintText: '0'),
-                      onChanged: (texto) => _cambiarTallaColor(clave, limite, texto),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        hintText: '0',
+                      ),
+                      onChanged: (texto) =>
+                          _cambiarTallaColor(clave, limite, texto),
                     ),
                   ),
                 ],
@@ -560,7 +633,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                 minimumSize: Size.zero,
                 visualDensity: VisualDensity.compact,
               ),
-              child: const Text('¿Cambio esta hora?', style: TextStyle(fontSize: 10.5)),
+              child: const Text(
+                '¿Cambio esta hora?',
+                style: TextStyle(fontSize: 10.5),
+              ),
             ),
           ],
         ),
@@ -569,7 +645,11 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
     return Column(
       children: [
-        _campo(control: _personas, etiqueta: 'Operarias', icono: Icons.groups_outlined),
+        _campo(
+          control: _personas,
+          etiqueta: 'Operarias',
+          icono: Icons.groups_outlined,
+        ),
         TextButton(
           onPressed: () => setState(() {
             _cambioPersonas = false;
@@ -580,7 +660,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
             minimumSize: Size.zero,
             visualDensity: VisualDensity.compact,
           ),
-          child: const Text('No, la de la jornada', style: TextStyle(fontSize: 10.5)),
+          child: const Text(
+            'No, la de la jornada',
+            style: TextStyle(fontSize: 10.5),
+          ),
         ),
       ],
     );
@@ -639,7 +722,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
       );
     }
 
-    final color = Paleta.porEficiencia(_producidasN == 0 ? null : _eficiencia, _umbral);
+    final color = Paleta.porEficiencia(
+      _producidasN == 0 ? null : _eficiencia,
+      _umbral,
+    );
 
     return Tarjeta(
       borde: _bajoUmbral ? Paleta.alerta : null,
@@ -674,7 +760,11 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
             const SizedBox(height: 11),
             Row(
               children: [
-                Icon(Icons.warning_amber_rounded, size: 16, color: Paleta.alerta),
+                Icon(
+                  Icons.warning_amber_rounded,
+                  size: 16,
+                  color: Paleta.alerta,
+                ),
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
@@ -698,7 +788,8 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
   /// principal no se pregunta aparte: sale sola de cual causa suma mas minutos
   /// aqui (`_causaEfectiva`), igual que la calcula el backend.
   Widget _minutosPerdidosSeccion(List<CausaEntity> causas) {
-    final obligatoria = (_bajoUmbral && _causaEfectiva == null) || _resaltarIncidencia;
+    final obligatoria =
+        (_bajoUmbral && _causaEfectiva == null) || _resaltarIncidencia;
     final causaPrincipal = _causa(_causaEfectiva);
     final problema = problemaParadas(_paradas, widget.franja);
 
@@ -710,8 +801,8 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
           detalle: _minutosPerdidos > 0
               ? '$_minutosPerdidos de ${widget.franja.minutos} minutos de la hora'
               : obligatoria
-                  ? 'Sin esto el sistema no puede decir en que se van los minutos.'
-                  : 'Opcional. De qué hora a qué hora estuvo parado el módulo y por qué.',
+              ? 'Sin esto el sistema no puede decir en que se van los minutos.'
+              : 'Opcional. De qué hora a qué hora estuvo parado el módulo y por qué.',
           accion: TextButton.icon(
             onPressed: () => _editarParada(causas),
             icon: const Icon(Icons.add, size: 17),
@@ -721,7 +812,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
         if (_paradas.isEmpty)
           Text(
             'Sin paradas registradas en esta hora.',
-            style: TextStyle(fontSize: 12, color: obligatoria ? Paleta.alerta : Paleta.textoSuave),
+            style: TextStyle(
+              fontSize: 12,
+              color: obligatoria ? Paleta.alerta : Paleta.textoSuave,
+            ),
           )
         else
           ..._paradas.asMap().entries.map((entrada) {
@@ -733,7 +827,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Tarjeta(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
                 hijo: InkWell(
                   onTap: () => _editarParada(causas, indice: indice),
                   child: Row(
@@ -743,8 +840,13 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              causa?.nombre ?? parada.nombre ?? 'Causa ${parada.idCausa}',
-                              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                              causa?.nombre ??
+                                  parada.nombre ??
+                                  'Causa ${parada.idCausa}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 13,
+                              ),
                             ),
                             Text(
                               sinHoras
@@ -752,7 +854,9 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                                   : '${horaCorta(parada.horaDesde)} a ${horaCorta(parada.horaHasta)}',
                               style: TextStyle(
                                 fontSize: 11,
-                                color: sinHoras ? Paleta.alerta : Paleta.textoSuave,
+                                color: sinHoras
+                                    ? Paleta.alerta
+                                    : Paleta.textoSuave,
                               ),
                             ),
                           ],
@@ -766,7 +870,10 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                         ),
                       ),
                       IconButton(
-                        onPressed: () => setState(() => _paradas.removeAt(indice)),
+                        onPressed: () => setState(() {
+                          _paradas.removeAt(indice);
+                          _errorGuardar = null;
+                        }),
                         icon: const Icon(Icons.close, size: 17),
                         visualDensity: VisualDensity.compact,
                       ),
@@ -807,17 +914,22 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
 
     final actual = indice == null ? null : _paradas[indice];
     final inicioFranja = aMinutosDelDia(widget.franja.horaInicio) ?? 0;
-    final finFranja = aMinutosDelDia(widget.franja.horaFin) ?? inicioFranja + widget.franja.minutos;
+    final finFranja =
+        aMinutosDelDia(widget.franja.horaFin) ??
+        inicioFranja + widget.franja.minutos;
 
     var idCausa = actual?.idCausa ?? causas.first.id;
     var desde = aMinutosDelDia(actual?.horaDesde) ?? inicioFranja;
-    var hasta = aMinutosDelDia(actual?.horaHasta) ?? (desde + 10).clamp(desde, finFranja);
+    var hasta =
+        aMinutosDelDia(actual?.horaHasta) ??
+        (desde + 10).clamp(desde, finFranja);
 
     Future<int?> elegirHora(BuildContext dialogo, int minutos) async {
       final hora = await showTimePicker(
         context: dialogo,
         initialTime: TimeOfDay(hour: minutos ~/ 60, minute: minutos % 60),
-        helpText: 'Entre ${horaCorta(widget.franja.horaInicio)} y ${horaCorta(widget.franja.horaFin)}',
+        helpText:
+            'Entre ${horaCorta(widget.franja.horaInicio)} y ${horaCorta(widget.franja.horaFin)}',
       );
       return hora == null ? null : hora.hour * 60 + hora.minute;
     }
@@ -837,12 +949,18 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                   isExpanded: true,
                   decoration: const InputDecoration(labelText: 'Causa'),
                   items: causas
-                      .map((causa) => DropdownMenuItem(
-                            value: causa.id,
-                            child: Text(causa.nombre, overflow: TextOverflow.ellipsis),
-                          ))
+                      .map(
+                        (causa) => DropdownMenuItem(
+                          value: causa.id,
+                          child: Text(
+                            causa.nombre,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
                       .toList(),
-                  onChanged: (valor) => refrescar(() => idCausa = valor ?? idCausa),
+                  onChanged: (valor) =>
+                      refrescar(() => idCausa = valor ?? idCausa),
                 ),
                 const SizedBox(height: 12),
                 Row(
@@ -870,7 +988,9 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  minutos > 0 ? '$minutos minutos parado' : 'La hora final va después de la inicial',
+                  minutos > 0
+                      ? '$minutos minutos parado'
+                      : 'La hora final va después de la inicial',
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
@@ -885,7 +1005,9 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
                 child: const Text('Cancelar'),
               ),
               FilledButton(
-                onPressed: minutos > 0 ? () => Navigator.pop(dialogo, true) : null,
+                onPressed: minutos > 0
+                    ? () => Navigator.pop(dialogo, true)
+                    : null,
                 child: Text(indice == null ? 'Agregar' : 'Guardar'),
               ),
             ],
@@ -903,6 +1025,8 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
       minutos: hasta - desde,
     );
     setState(() {
+      // Ya respondio a lo que se le pidio: el aviso viejo confundiria.
+      _errorGuardar = null;
       if (indice == null) {
         _paradas.add(parada);
       } else {
@@ -924,34 +1048,83 @@ class _CeldaCapturaHojaState extends State<CeldaCapturaHoja> {
       ),
       child: SafeArea(
         top: false,
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Expanded(
-              child: OutlinedButton(
-                onPressed: provider.guardando ? null : () => Navigator.pop(context, false),
-                child: const Text('Cancelar'),
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              flex: 2,
-              child: FilledButton(
-                onPressed: provider.guardando ? null : _guardar,
-                child: provider.guardando
-                    ? const SizedBox(
-                        width: 22,
-                        height: 22,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.4,
-                          color: Colors.white,
+            if (_errorGuardar != null) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Paleta.error.withValues(alpha: 0.10),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Paleta.error.withValues(alpha: 0.35),
+                  ),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.error_outline, color: Paleta.error, size: 20),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        _errorGuardar!,
+                        style: TextStyle(
+                          color: Paleta.texto,
+                          fontSize: 13,
+                          height: 1.35,
                         ),
-                      )
-                    : Text(widget.celda == null ? 'Guardar la hora' : 'Guardar cambios'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
+              const SizedBox(height: 12),
+            ],
+            _botonesPie(provider),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _botonesPie(CapturaProvider provider) {
+    return Row(
+      children: [
+        Expanded(
+          child: OutlinedButton(
+            onPressed: provider.guardando
+                ? null
+                : () => Navigator.pop(context, false),
+            child: const Text('Cancelar'),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 2,
+          child: FilledButton(
+            onPressed: provider.guardando ? null : _guardar,
+            child: provider.guardando
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.4,
+                      color: Colors.white,
+                    ),
+                  )
+                : Text(
+                    widget.celda == null
+                        ? 'Guardar la hora'
+                        : 'Guardar cambios',
+                  ),
+          ),
+        ),
+      ],
     );
   }
 }

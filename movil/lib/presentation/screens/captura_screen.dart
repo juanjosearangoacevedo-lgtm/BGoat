@@ -85,7 +85,9 @@ class _CapturaScreenState extends State<CapturaScreen> {
               alCambiar: (nueva) => provider.cargar(nuevaFecha: nueva),
             ),
             Expanded(
-              child: dentroDeModulo ? _vistaModulo(provider) : _vistaPlanta(provider),
+              child: dentroDeModulo
+                  ? _vistaModulo(provider)
+                  : _vistaPlanta(provider),
             ),
           ],
         ),
@@ -114,7 +116,8 @@ class _CapturaScreenState extends State<CapturaScreen> {
       return VistaVacia(
         icono: Icons.weekend_outlined,
         titulo: 'El ${fechas.fechaLarga(provider.fecha)} no se trabaja',
-        detalle: 'Ese día no tiene jornada configurada en el horario de la planta.',
+        detalle:
+            'Ese día no tiene jornada configurada en el horario de la planta.',
       );
     }
 
@@ -131,18 +134,22 @@ class _CapturaScreenState extends State<CapturaScreen> {
           if (conJornada.isNotEmpty) ...[
             TituloSeccion(
               'Módulos trabajando',
-              detalle: '${rejilla.horario.franjas.length} franjas · '
+              detalle:
+                  '${rejilla.horario.franjas.length} franjas · '
                   '${rejilla.horario.minutosTotales} minutos',
             ),
-            ...conJornada.map((modulo) => Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _tarjetaModulo(provider, modulo, rejilla),
-                )),
+            ...conJornada.map(
+              (modulo) => Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _tarjetaModulo(provider, modulo, rejilla),
+              ),
+            ),
           ] else
             const VistaVacia(
               icono: Icons.play_circle_outline,
               titulo: 'Ningún módulo abrió jornada',
-              detalle: 'Una hora solo se puede registrar si su módulo tiene '
+              detalle:
+                  'Una hora solo se puede registrar si su módulo tiene '
                   'jornada abierta: es la que dice que lote corre y con cuantas '
                   'operarias.',
             ),
@@ -150,33 +157,42 @@ class _CapturaScreenState extends State<CapturaScreen> {
             const SizedBox(height: 14),
             TituloSeccion(
               'Sin jornada',
-              detalle: '${sinJornada.length} módulos no pueden capturar todavía',
+              detalle:
+                  '${sinJornada.length} módulos no pueden capturar todavía',
             ),
-            ...sinJornada.map((modulo) => Padding(
-                  padding: const EdgeInsets.only(bottom: 9),
-                  child: Opacity(
-                    opacity: 0.6,
-                    child: Tarjeta(
-                      hijo: Row(
-                        children: [
-                          Icon(Icons.lock_clock_outlined,
-                              size: 19, color: Paleta.textoSuave),
-                          const SizedBox(width: 11),
-                          Expanded(
-                            child: Text(
-                              '${modulo.modulo.codigo} · ${modulo.modulo.nombre}',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
-                            ),
+            ...sinJornada.map(
+              (modulo) => Padding(
+                padding: const EdgeInsets.only(bottom: 9),
+                child: Opacity(
+                  opacity: 0.6,
+                  child: Tarjeta(
+                    hijo: Row(
+                      children: [
+                        Icon(
+                          Icons.lock_clock_outlined,
+                          size: 19,
+                          color: Paleta.textoSuave,
+                        ),
+                        const SizedBox(width: 11),
+                        Expanded(
+                          child: Text(
+                            '${modulo.modulo.codigo} · ${modulo.modulo.nombre}',
+                            style: const TextStyle(fontWeight: FontWeight.w600),
                           ),
-                          Text(
-                            'Sin jornada',
-                            style: TextStyle(fontSize: 12, color: Paleta.textoSuave),
+                        ),
+                        Text(
+                          'Sin jornada',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Paleta.textoSuave,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
-                )),
+                ),
+              ),
+            ),
           ],
         ],
       ),
@@ -250,15 +266,11 @@ class _CapturaScreenState extends State<CapturaScreen> {
                   borderRadius: BorderRadius.circular(11),
                 ),
                 alignment: Alignment.center,
-                child: Text(
+                child: _insigniaModulo(
                   modulo.modulo.codigo,
-                  style: TextStyle(
-                    color: Paleta.porEficiencia(
-                      resumen.franjasRegistradas == 0 ? null : resumen.eficiencia,
-                      modulo.modulo.umbralCumplimiento,
-                    ),
-                    fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                  Paleta.porEficiencia(
+                    resumen.franjasRegistradas == 0 ? null : resumen.eficiencia,
+                    modulo.modulo.umbralCumplimiento,
                   ),
                 ),
               ),
@@ -269,7 +281,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
                   children: [
                     Text(
                       modulo.jornada?.codigoLote ?? modulo.modulo.nombre,
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                      ),
                     ),
                     Text(
                       modulo.jornada?.nombreCliente ?? '—',
@@ -281,7 +296,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
               ),
               if (pendientes > 0)
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: Paleta.alerta,
                     borderRadius: BorderRadius.circular(999),
@@ -307,7 +325,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
             child: Divider(height: 1),
           ),
           FilaDeDatos([
-            Dato(etiqueta: 'Unidades', valor: entero(resumen.unidadesProducidas)),
+            Dato(
+              etiqueta: 'Unidades',
+              valor: entero(resumen.unidadesProducidas),
+            ),
             Dato(etiqueta: 'Meta día', valor: entero(resumen.metaDia)),
             Dato(
               etiqueta: 'Facturado',
@@ -322,16 +343,67 @@ class _CapturaScreenState extends State<CapturaScreen> {
     );
   }
 
+  /// El codigo del modulo en el cuadrito de 44 px.
+  ///
+  /// "MOD-01" entero no cabe a un tamano legible y se partia en "MOD-" / "01".
+  /// En planta el modulo se nombra por su numero, asi que el numero va grande
+  /// y el prefijo chiquito encima. Un codigo sin guion se encoge para caber.
+  Widget _insigniaModulo(String codigo, Color color) {
+    final guion = codigo.lastIndexOf('-');
+    if (guion <= 0 || guion == codigo.length - 1) {
+      return Padding(
+        padding: const EdgeInsets.all(4),
+        child: FittedBox(
+          child: Text(
+            codigo,
+            style: TextStyle(color: color, fontWeight: FontWeight.w800),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          codigo.substring(0, guion),
+          style: TextStyle(
+            color: color,
+            fontSize: 9,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.6,
+            height: 1.1,
+          ),
+        ),
+        Text(
+          codigo.substring(guion + 1),
+          style: TextStyle(
+            color: color,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            height: 1.05,
+          ),
+        ),
+      ],
+    );
+  }
+
   /// Una tira con un cuadrito por franja: verde si cumplio, ambar si quedo
   /// corta, gris si todavia no se captura. Es la rejilla del panel web
   /// comprimida a lo que cabe en el ancho de un telefono.
-  Widget _tiraDeFranjas(ModuloCapturaEntity modulo, List<FranjaEntity> franjas) {
+  Widget _tiraDeFranjas(
+    ModuloCapturaEntity modulo,
+    List<FranjaEntity> franjas,
+  ) {
     return Row(
       children: franjas.map((franja) {
         final celda = modulo.celdaDe(franja.orden);
         final color = celda == null
             ? Paleta.borde
-            : Paleta.porEficiencia(celda.eficiencia, modulo.modulo.umbralCumplimiento);
+            : Paleta.porEficiencia(
+                celda.eficiencia,
+                modulo.modulo.umbralCumplimiento,
+              );
 
         return Expanded(
           child: Padding(
@@ -339,7 +411,9 @@ class _CapturaScreenState extends State<CapturaScreen> {
             child: Container(
               height: 26,
               decoration: BoxDecoration(
-                color: celda == null ? Paleta.fondo : color.withValues(alpha: 0.17),
+                color: celda == null
+                    ? Paleta.fondo
+                    : color.withValues(alpha: 0.17),
                 border: Border.all(color: celda == null ? Paleta.borde : color),
                 borderRadius: BorderRadius.circular(6),
               ),
@@ -379,12 +453,14 @@ class _CapturaScreenState extends State<CapturaScreen> {
             detalle: jornada == null
                 ? null
                 : 'SAM ${sam(jornada.samPactado)} · '
-                    '${modulo.personasSugeridas} operarias',
+                      '${modulo.personasSugeridas} operarias',
           ),
-          ...franjas.map((franja) => Padding(
-                padding: const EdgeInsets.only(bottom: 9),
-                child: _filaFranja(provider, modulo, franja),
-              )),
+          ...franjas.map(
+            (franja) => Padding(
+              padding: const EdgeInsets.only(bottom: 9),
+              child: _filaFranja(provider, modulo, franja),
+            ),
+          ),
         ],
       ),
     );
@@ -405,7 +481,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
                   children: [
                     Text(
                       modulo.jornada?.codigoLote ?? 'Sin lote',
-                      style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 16,
+                      ),
                     ),
                     Text(
                       '${modulo.jornada?.nombreCliente ?? "—"} · '
@@ -427,7 +506,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
             child: Divider(height: 1),
           ),
           FilaDeDatos([
-            Dato(etiqueta: 'Unidades', valor: entero(resumen.unidadesProducidas)),
+            Dato(
+              etiqueta: 'Unidades',
+              valor: entero(resumen.unidadesProducidas),
+            ),
             Dato(etiqueta: 'Meta del día', valor: entero(resumen.metaDia)),
             Dato(
               etiqueta: 'Minutos perdidos',
@@ -449,7 +531,9 @@ class _CapturaScreenState extends State<CapturaScreen> {
             Dato(
               etiqueta: 'Dejado de facturar',
               valor: pesos(resumen.facturacionPerdida),
-              color: resumen.facturacionPerdida > 0 ? Paleta.error : Paleta.textoSuave,
+              color: resumen.facturacionPerdida > 0
+                  ? Paleta.error
+                  : Paleta.textoSuave,
             ),
           ]),
         ],
@@ -463,13 +547,18 @@ class _CapturaScreenState extends State<CapturaScreen> {
     FranjaEntity franja,
   ) {
     final celda = modulo.celdaDe(franja.orden);
-    final puedeCapturar = context.read<SesionProvider>().puede('Captura', 'CREAR');
+    final puedeCapturar = context.read<SesionProvider>().puede(
+      'Captura',
+      'CREAR',
+    );
     final vencida = provider
         .pendientesDe(modulo.modulo.id)
         .any((p) => p.horaJornada == franja.orden);
 
     return Tarjeta(
-      alTocar: puedeCapturar ? () => _capturar(provider, modulo, franja, celda) : null,
+      alTocar: puedeCapturar
+          ? () => _capturar(provider, modulo, franja, celda)
+          : null,
       borde: vencida ? Paleta.alerta : null,
       hijo: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -518,7 +607,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
                     Row(
                       children: [
                         Text(
-                          fechas.rangoHorario(franja.horaInicio, franja.horaFin),
+                          fechas.rangoHorario(
+                            franja.horaInicio,
+                            franja.horaFin,
+                          ),
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         if (franja.esCorta) ...[
@@ -526,7 +618,10 @@ class _CapturaScreenState extends State<CapturaScreen> {
                           // La franja corta se marca: su meta es menor y si no
                           // se avisa parece que el modulo produjo de menos.
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
                             decoration: BoxDecoration(
                               color: Paleta.info.withValues(alpha: 0.13),
                               borderRadius: BorderRadius.circular(5),
@@ -546,13 +641,17 @@ class _CapturaScreenState extends State<CapturaScreen> {
                     const SizedBox(height: 2),
                     Text(
                       celda == null
-                          ? (vencida ? 'Esta hora ya venció y falta' : 'Pendiente')
+                          ? (vencida
+                                ? 'Esta hora ya venció y falta'
+                                : 'Pendiente')
                           : '${entero(celda.unidadesProducidas)} de '
-                              '${decimal(celda.metaHora, 1)} · '
-                              '${celda.personasPresentes} operarias',
+                                '${decimal(celda.metaHora, 1)} · '
+                                '${celda.personasPresentes} operarias',
                       style: TextStyle(
                         fontSize: 12,
-                        color: vencida && celda == null ? Paleta.alerta : Paleta.textoSuave,
+                        color: vencida && celda == null
+                            ? Paleta.alerta
+                            : Paleta.textoSuave,
                         fontWeight: vencida && celda == null
                             ? FontWeight.w600
                             : FontWeight.normal,
@@ -580,8 +679,11 @@ class _CapturaScreenState extends State<CapturaScreen> {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.report_problem_outlined,
-                      size: 14, color: Paleta.error),
+                  Icon(
+                    Icons.report_problem_outlined,
+                    size: 14,
+                    color: Paleta.error,
+                  ),
                   const SizedBox(width: 7),
                   Expanded(
                     child: Text(
